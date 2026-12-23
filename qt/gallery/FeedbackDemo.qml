@@ -280,8 +280,54 @@ ColumnLayout {
 
     N.Card {
         Layout.fillWidth: true
+        title: qsTr("ShimmerText")
+        description: qsTr("Glyph-masked highlight sweep rendered by a layer effect shader; idle text stays zero-FBO")
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacingSmall
+
+            N.ShimmerText {
+                Layout.fillWidth: true
+                text: qsTr("Indexing workspace files")
+                font: Qt.font({ family: Theme.fontFamily, pixelSize: Theme.fontSizeTitle - 2, weight: Font.DemiBold })
+                running: root.shimmerOn
+            }
+
+            N.ShimmerText {
+                Layout.fillWidth: true
+                text: qsTr("Re-indexing 42 modules and reconciling embeddings across the workspace cache")
+                color: Theme.mutedTextColor
+                font: Qt.font({ family: Theme.fontFamily, pixelSize: Theme.fontSizeSmall })
+                elide: Text.ElideRight
+                running: root.shimmerOn
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacingMedium
+
+                N.ShimmerText {
+                    text: qsTr("Uploading · 64%")
+                    font: Qt.font({ family: Theme.fontFamily, pixelSize: Theme.fontSizeMedium, weight: Font.Medium })
+                    running: root.shimmerOn
+                }
+
+                N.ShimmerText {
+                    text: qsTr("Processing document")
+                    color: Theme.accentColor
+                    shimmerColor: Theme.isDark ? Theme.brightTextColor : Theme.mix(Theme.accentColor, Theme.brightTextColor, 0.55)
+                    font: Qt.font({ family: Theme.fontFamily, pixelSize: Theme.fontSizeMedium, weight: Font.Medium })
+                    running: root.shimmerOn
+                }
+            }
+        }
+    }
+
+    N.Card {
+        Layout.fillWidth: true
         title: qsTr("Skeleton")
-        description: qsTr("Synced shimmer placeholders for avatars, multi-line text blocks, tags, and controls")
+        description: qsTr("Analytical SDF shimmer placeholders for avatars, multi-line text blocks, tags, and controls")
 
         headerExtra: [
             Row {
