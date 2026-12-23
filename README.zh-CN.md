@@ -76,7 +76,7 @@ Window {
 
 - **操作：** `Button`、`ButtonGroup`、`ButtonGroupText`、`ButtonGroupSeparator`
 - **表单与输入：** `Input`、`TextArea`、`Label`、`Select`、`Combobox`、`Checkbox`、`Radio`、`RadioGroup`、`Toggle`、`Slider`、`DatePicker`、`DateRangePicker`
-- **布局与导航：** `Surface`、`Card`、`Divider`、`TabBar`、`Tab`、`Accordion`、`AccordionItem`、`Pagination`、`ScrollRail`、`SmoothWheelHandler`
+- **布局与导航：** `Surface`、`Card`、`Divider`、`TabBar`、`Tab`、`Accordion`、`AccordionItem`、`Pagination`、`Sidebar`、`SidebarHeader`、`SidebarContent`、`SidebarFooter`、`SidebarGroup`、`SidebarItem`、`SidebarTrigger`、`ScrollRail`、`SmoothWheelHandler`
 - **数据展示：** `Table`、`TableColumn`、`Avatar`、`AvatarGroup`、`Attachment`、`AttachmentGroup`、`Badge`、`Kbd`、`Icon`
 - **浮层与反馈：** `Modal`、`ConfirmDialog`、`Popover`、`Menu`、`MenuItem`、`MenuSection`、`MenuSeparator`、`Tooltip`、`ToastHost`、`Toast`、`Toasts`、`Progress`、`Spinner`、`Skeleton`、`ShimmerText`
 

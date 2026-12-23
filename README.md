@@ -76,7 +76,7 @@ Window {
 
 - **Actions:** `Button`, `ButtonGroup`, `ButtonGroupText`, `ButtonGroupSeparator`
 - **Inputs:** `Input`, `TextArea`, `Label`, `Select`, `Combobox`, `Checkbox`, `Radio`, `RadioGroup`, `Toggle`, `Slider`, `DatePicker`, `DateRangePicker`
-- **Layout & Nav:** `Surface`, `Card`, `Divider`, `TabBar`, `Tab`, `Accordion`, `AccordionItem`, `Pagination`, `ScrollRail`, `SmoothWheelHandler`
+- **Layout & Nav:** `Surface`, `Card`, `Divider`, `TabBar`, `Tab`, `Accordion`, `AccordionItem`, `Pagination`, `Sidebar`, `SidebarHeader`, `SidebarContent`, `SidebarFooter`, `SidebarGroup`, `SidebarItem`, `SidebarTrigger`, `ScrollRail`, `SmoothWheelHandler`
 - **Data:** `Table`, `TableColumn`, `Avatar`, `AvatarGroup`, `Attachment`, `AttachmentGroup`, `Badge`, `Kbd`, `Icon`
 - **Overlays & Feedback:** `Modal`, `ConfirmDialog`, `Popover`, `Menu`, `MenuItem`, `MenuSection`, `MenuSeparator`, `Tooltip`, `ToastHost`, `Toast`, `Toasts`, `Progress`, `Spinner`, `Skeleton`, `ShimmerText`
 

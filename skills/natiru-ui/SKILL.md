@@ -11,7 +11,7 @@ description: >-
 
 Use this skill when building or customizing Qt 6 QML applications with `Natiru`.
 For full component APIs and `Theme` tokens, load the progressive references on demand:
-- [Component Reference](./references/components.md) — all 46 controls, enums, key properties, signals, methods, and delegate roles
+- [Component Reference](./references/components.md) — all 53 controls, enums, key properties, signals, methods, and delegate roles
 - [Theming & Customization Reference](./references/theming.md) — `Theme` tokens, runtime overrides, presets, and subclassing patterns
 
 ## 1. CMake Integration
