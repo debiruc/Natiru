@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI agents working in the `Natiru` repository — a cross-native-framework UI library targeting Qt Quick (C++20 / QML) and GPUI (Rust) with unified visual tokens and separate idiomatic native backends.
+Guidance for AI agents working in the `Natiru` repository — a cross-native-framework UI library targeting Qt Quick (C++17+ / QML) and GPUI (Rust) with unified visual tokens and separate idiomatic native backends.
 
 ## 1. Architecture & Layout
 
