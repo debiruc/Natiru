@@ -81,7 +81,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: qsTr("Card uses pixel-snapped FramePlate borders and separates header, content, and action footer cleanly.")
+                text: qsTr("Card uses unified SDF SurfacePlate borders and separates header, content, and action footer cleanly.")
                 color: Theme.mutedTextColor
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSmall

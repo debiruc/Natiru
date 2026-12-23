@@ -414,7 +414,7 @@ ColumnLayout {
                 radius: Theme.radiusMedium
                 variant: N.Card.Outline
                 title: qsTr("Section %1 — Overlay Architecture").arg(index + 1)
-                description: qsTr("All floating surfaces share pixel-snapped FramePlate borders, Overlay parenting, and synchronized OutCubic motion.")
+                description: qsTr("All floating surfaces share unified SDF SurfacePlate borders, Overlay parenting, and synchronized OutCubic motion.")
             }
         }
 

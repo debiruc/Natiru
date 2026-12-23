@@ -55,7 +55,7 @@ ColumnLayout {
     N.Card {
         Layout.fillWidth: true
         title: qsTr("Toast & ToastHost")
-        description: qsTr("Sonner-style depth stacking (hover to expand), neutral FramePlate cards, solid semantic badges, and 6 anchor positions")
+        description: qsTr("Sonner-style depth stacking (hover to expand), neutral SurfacePlate cards, solid semantic badges, and 6 anchor positions")
 
         headerExtra: [
             Row {

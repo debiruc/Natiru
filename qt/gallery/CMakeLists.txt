@@ -23,6 +23,7 @@ qt_add_qml_module(natiru_gallery
         PopoverComboboxDemo.qml
         ScrollDemo.qml
         SelectDemo.qml
+        SidebarDemo.qml
         SelectionDemo.qml
         SliderDateDemo.qml
         TabsDemo.qml

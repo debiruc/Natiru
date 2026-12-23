@@ -19,7 +19,7 @@ ColumnLayout {
     N.Card {
         Layout.fillWidth: true
         title: qsTr("Accordion — Bordered (Single-Open)")
-        description: qsTr("Unified FramePlate surface with hairline dividers, subtitles, trailing badges, and arrow-key navigation")
+        description: qsTr("Unified SurfacePlate shell with hairline dividers, subtitles, trailing badges, and arrow-key navigation")
 
         N.Accordion {
             Layout.fillWidth: true
@@ -128,7 +128,7 @@ ColumnLayout {
     N.Card {
         Layout.fillWidth: true
         title: qsTr("Accordion — Separated (Multi-Open Agent Trace)")
-        description: qsTr("Independent FramePlate cards with multiple: true, compact SM density, and Expand/Collapse All")
+        description: qsTr("Independent SurfacePlate cards with multiple: true, compact SM density, and Expand/Collapse All")
 
         headerExtra: [
             Row {
