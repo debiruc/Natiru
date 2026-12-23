@@ -255,7 +255,7 @@ Item {
         }
     }
 
-    FramePlate {
+    SurfacePlate {
         id: trackPlate
 
         anchors.fill: parent
@@ -385,7 +385,7 @@ Item {
             }
         }
 
-        FramePlate {
+        SurfacePlate {
             id: pillPlate
 
             anchors.fill: parent

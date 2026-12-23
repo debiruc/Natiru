@@ -102,7 +102,7 @@ Item {
     Accessible.role: Accessible.StaticText
     Accessible.name: root.text
 
-    FramePlate {
+    SurfacePlate {
         id: plate
 
         anchors.fill: parent

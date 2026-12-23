@@ -74,7 +74,7 @@ Modal {
             width: 36
             height: 36
 
-            FramePlate {
+            SurfacePlate {
                 anchors.fill: parent
                 fillColor: Theme.mix(Theme.isDark ? Theme.elevatedColor : Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.075 : 0.065)
                 borderColor: Theme.mix(Theme.isDark ? Theme.elevatedColor : Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.10 : 0.10)

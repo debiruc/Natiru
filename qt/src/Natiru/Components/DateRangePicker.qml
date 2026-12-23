@@ -518,7 +518,7 @@ Item {
             event.accepted = true;
         }
 
-        FramePlate {
+        SurfacePlate {
             id: triggerPlate
 
             anchors.fill: parent
@@ -718,7 +718,7 @@ Item {
                 elevation: 2
             }
 
-            FramePlate {
+            SurfacePlate {
                 id: popoverPlate
 
                 anchors.fill: parent

@@ -152,7 +152,7 @@ FocusScope {
         cursorShape: Qt.IBeamCursor
     }
 
-    FramePlate {
+    SurfacePlate {
         id: framePlate
 
         anchors.fill: parent

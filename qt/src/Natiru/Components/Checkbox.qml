@@ -234,7 +234,7 @@ Basic.AbstractButton {
                     }
                 }
 
-                FramePlate {
+                SurfacePlate {
                     id: boxPlate
 
                     anchors.fill: parent

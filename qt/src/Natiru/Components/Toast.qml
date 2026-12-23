@@ -5,7 +5,7 @@ import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts
 import Natiru.Core
 
-// Minimalist Sonner/Linear notification card with neutral FramePlate chrome, solid semantic micro-badge, and hover-reveal dismiss pill
+// Minimalist Sonner/Linear notification card with neutral SurfacePlate chrome, solid semantic micro-badge, and hover-reveal dismiss pill
 Item {
     id: root
 

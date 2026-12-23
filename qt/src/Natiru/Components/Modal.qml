@@ -5,7 +5,7 @@ import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts
 import Natiru.Core
 
-/* Centered modal dialog shell built on pixel-snapped FramePlate with dimmed scrim,
+/* Centered modal dialog shell built on SurfacePlate with dimmed scrim,
  * pinned header/footer slots, and automatic ScrollRail body overflow */
 Basic.Popup {
     id: root
@@ -147,7 +147,7 @@ Basic.Popup {
             elevation: 2
         }
 
-        FramePlate {
+        SurfacePlate {
             id: modalPlate
 
             anchors.fill: parent

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Basic as Basic
+import QtQuick.Templates as T
 import Natiru.Core
 
 // Hover tooltip attached to parent or explicit target with viewport flip and optional shortcut hint
@@ -50,6 +51,8 @@ Basic.Popup {
     property bool _positioned: false
     property bool _pointerHovered: false
     property bool _anchorFocused: false
+    property bool _pointerPressed: false
+    property bool _instantHide: false
 
     function showNow() {
         if (!root.enabled || !root._hasContent)
@@ -60,8 +63,35 @@ Basic.Popup {
 
     function hideNow() {
         delayTimer.stop();
+        if (root.visible) {
+            root._instantHide = true;
+            root.close();
+        }
+    }
+
+    function _hideAnimated() {
+        delayTimer.stop();
+        root._instantHide = false;
         if (root.visible)
             root.close();
+    }
+
+    function _isKeyboardFocused(): bool {
+        const anchor = root._anchor;
+        if (!anchor || !anchor.activeFocus)
+            return false;
+        const ctrl = anchor as T.Control;
+        if (ctrl)
+            return ctrl.visualFocus;
+        return !root._pointerPressed;
+    }
+
+    function _updateFocusState() {
+        root._anchorFocused = root._isKeyboardFocused();
+        if (root.enabled && root._hasContent)
+            root._syncShow();
+        else
+            root.hideNow();
     }
 
     function _detachHover() {
@@ -79,7 +109,7 @@ Basic.Popup {
         if (!anchor)
             return;
         root._hoverHandler = hoverComp.createObject(anchor);
-        root._anchorFocused = Boolean(anchor.activeFocus);
+        root._anchorFocused = root._isKeyboardFocused();
     }
 
     function _syncShow() {
@@ -89,7 +119,7 @@ Basic.Popup {
             else
                 delayTimer.restart();
         } else {
-            root.hideNow();
+            root._hideAnimated();
         }
     }
 
@@ -146,6 +176,8 @@ Basic.Popup {
     }
 
     function _positionAndOpen() {
+        if (!root.enabled || !root._hasContent)
+            return;
         if (!root._computePosition())
             return;
         root._positioned = true;
@@ -193,6 +225,7 @@ Basic.Popup {
             root._computePosition();
     }
     onClosed: {
+        root._instantHide = false;
         root._positioned = false;
         root._slideX = 0;
         root._slideY = 0;
@@ -202,16 +235,37 @@ Basic.Popup {
         id: delayTimer
 
         interval: Math.max(0, root.delay)
-        onTriggered: root._positionAndOpen()
+        onTriggered: {
+            if (root._pointerHovered || root._anchorFocused)
+                root._positionAndOpen();
+        }
+    }
+
+    Connections {
+        target: root._anchor as T.Control
+
+        function onVisualFocusChanged() {
+            root._updateFocusState();
+        }
     }
 
     Connections {
         target: root._anchor
 
         function onActiveFocusChanged() {
-            root._anchorFocused = Boolean(root._anchor && root._anchor.activeFocus);
-            if (root.enabled && root._hasContent)
-                root._syncShow();
+            root._updateFocusState();
+        }
+        function onVisibleChanged() {
+            if (!root._anchor || !root._anchor.visible)
+                root.hideNow();
+        }
+        function onXChanged() {
+            if (root.visible || delayTimer.running)
+                root.hideNow();
+        }
+        function onYChanged() {
+            if (root.visible || delayTimer.running)
+                root.hideNow();
         }
     }
 
@@ -228,10 +282,18 @@ Basic.Popup {
             }
 
             onPointChanged: {
-                if (point.pressedButtons !== Qt.NoButton) {
+                const pressed = point.pressedButtons !== Qt.NoButton;
+                root._pointerPressed = pressed;
+                if (pressed) {
                     root._pointerHovered = false;
+                    root._anchorFocused = false;
                     root.hideNow();
                 }
+            }
+
+            onEnabledChanged: {
+                if (!enabled)
+                    root._pointerPressed = false;
             }
         }
     }
@@ -276,13 +338,13 @@ Basic.Popup {
             NumberAnimation {
                 property: "opacity"
                 to: 0.0
-                duration: Theme.durationPopupOut
+                duration: root._instantHide ? 0 : Theme.durationPopupOut
                 easing.type: Easing.OutCubic
             }
             NumberAnimation {
                 property: "scale"
                 to: 0.96
-                duration: Theme.durationPopupOut
+                duration: root._instantHide ? 0 : Theme.durationPopupOut
                 easing.type: Easing.OutCubic
             }
         }
@@ -294,7 +356,7 @@ Basic.Popup {
             radius: Theme.radiusSmall
         }
 
-        FramePlate {
+        SurfacePlate {
             id: tipPlate
 
             anchors.fill: parent

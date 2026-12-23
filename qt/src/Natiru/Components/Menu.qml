@@ -5,7 +5,7 @@ import QtQuick.Controls.Basic as Basic
 import QtQuick.Templates as T
 import Natiru.Core
 
-/* Floating dropdown and context menu built on pixel-snapped FramePlate with viewport-aware positioning,
+/* Floating dropdown and context menu built on SurfacePlate with viewport-aware positioning,
  * unified keyboard/hover navigation, and ScrollRail overflow handling */
 Basic.Popup {
     id: root
@@ -477,7 +477,7 @@ Basic.Popup {
             radius: Theme.radiusMedium
         }
 
-        FramePlate {
+        SurfacePlate {
             id: menuPlate
 
             anchors.fill: parent

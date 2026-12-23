@@ -44,7 +44,7 @@ Item {
     Accessible.role: Accessible.StaticText
     Accessible.name: root.text
 
-    SegmentedPlate {
+    SurfacePlate {
         anchors.fill: parent
         fillColor: Theme.fillFaint
         borderColor: root._borderColor
@@ -53,10 +53,10 @@ Item {
         flatRight: root._flatRight
         flatTop: root._flatTop
         flatBottom: root._flatBottom
-        hideLeftBorder: root._hideLeftBorder
-        hideRightBorder: root._hideRightBorder
-        hideTopBorder: root._hideTopBorder
-        hideBottomBorder: root._hideBottomBorder
+        drawLeft: !root._hideLeftBorder
+        drawRight: !root._hideRightBorder
+        drawTop: !root._hideTopBorder
+        drawBottom: !root._hideBottomBorder
     }
 
     Row {

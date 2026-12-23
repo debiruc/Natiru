@@ -103,7 +103,7 @@ Item {
         color: root.ringColor
     }
 
-    FramePlate {
+    SurfacePlate {
         anchors.fill: parent
         fillColor: root._fillColor
         borderColor: root._borderColor

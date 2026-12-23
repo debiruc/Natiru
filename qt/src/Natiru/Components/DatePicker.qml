@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import Natiru.Core
 
 /* Standalone single-date and date-time picker with animated month switching,
- * scrollable Hour/Minute columns, direct clock input, and FramePlate trigger */
+ * scrollable Hour/Minute columns, direct clock input, and SurfacePlate trigger */
 Item {
     id: root
 
@@ -363,7 +363,7 @@ Item {
             event.accepted = true;
         }
 
-        FramePlate {
+        SurfacePlate {
             id: triggerPlate
 
             anchors.fill: parent
@@ -563,7 +563,7 @@ Item {
                 elevation: 2
             }
 
-            FramePlate {
+            SurfacePlate {
                 id: popoverPlate
 
                 anchors.fill: parent

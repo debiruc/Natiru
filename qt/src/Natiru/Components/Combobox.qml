@@ -1023,7 +1023,7 @@ FocusScope {
             }
         }
 
-        FramePlate {
+        SurfacePlate {
             id: triggerPlate
 
             anchors.fill: parent
@@ -1330,7 +1330,7 @@ FocusScope {
                 radius: Theme.radiusMedium
             }
 
-            FramePlate {
+            SurfacePlate {
                 id: popupPlate
 
                 anchors.fill: parent

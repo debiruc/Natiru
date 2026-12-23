@@ -236,7 +236,7 @@ Basic.Button {
             }
         }
 
-        SegmentedPlate {
+        SurfacePlate {
             anchors.fill: parent
             visible: !root._isLink && !root._isGhost
             fillColor: root.fillColor
@@ -246,12 +246,10 @@ Basic.Button {
             flatRight: root._flatRight
             flatTop: root._flatTop
             flatBottom: root._flatBottom
-            hideLeftBorder: root._hideLeftBorder
-            hideRightBorder: root._hideRightBorder
-            hideTopBorder: root._hideTopBorder
-            hideBottomBorder: root._hideBottomBorder
-            showLeftSeam: root._activeChecked
-            showTopSeam: root._activeChecked
+            drawLeft: !root._hideLeftBorder || root._activeChecked
+            drawRight: !root._hideRightBorder
+            drawTop: !root._hideTopBorder || root._activeChecked
+            drawBottom: !root._hideBottomBorder
         }
     }
 

@@ -9,10 +9,8 @@ set_source_files_properties(
 set_source_files_properties(
     internal/CalendarPanel.qml
     internal/FieldChrome.qml
-    internal/FramePlate.qml
     internal/MicroGlyph.qml
     internal/RoundedImage.qml
-    internal/SegmentedPlate.qml
     internal/ShadowFrame.qml
     internal/SpinnerArc.qml
     internal/SurfacePlate.qml
@@ -79,10 +77,8 @@ qt_add_qml_module(natiru_components
         Tooltip.qml
         internal/CalendarPanel.qml
         internal/FieldChrome.qml
-        internal/FramePlate.qml
         internal/MicroGlyph.qml
         internal/RoundedImage.qml
-        internal/SegmentedPlate.qml
         internal/ShadowFrame.qml
         internal/SpinnerArc.qml
         internal/SurfacePlate.qml
@@ -102,6 +98,7 @@ qt_add_shaders(natiru_components "natiru_component_shaders"
         shaders/rounded_image.frag
         shaders/skeleton_shimmer.frag
         shaders/text_shimmer.frag
+        shaders/surface_plate.frag
 )
 
 target_link_libraries(natiru_components

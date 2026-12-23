@@ -189,7 +189,7 @@ FocusScope {
         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
     }
 
-    FramePlate {
+    SurfacePlate {
         anchors.fill: parent
         fillColor: root._fillColor
         borderColor: root._isIdle ? "transparent" : root._borderColor

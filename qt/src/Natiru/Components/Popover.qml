@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import Natiru.Core
 
-/* Anchored interactive floating surface built on pixel-snapped FramePlate with 4-side placement,
+/* Anchored interactive floating surface built on SurfacePlate with 4-side placement,
  * viewport auto-flipping, optional header/footer slots, and ScrollRail overflow handling */
 Basic.Popup {
     id: root
@@ -413,7 +413,7 @@ Basic.Popup {
             elevation: 2
         }
 
-        FramePlate {
+        SurfacePlate {
             id: popPlate
 
             anchors.fill: parent
