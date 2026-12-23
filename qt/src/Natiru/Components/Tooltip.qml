@@ -1,0 +1,364 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls.Basic as Basic
+import Natiru.Core
+
+// Hover tooltip attached to parent or explicit target with viewport flip and optional shortcut hint
+Basic.Popup {
+    id: root
+
+    enum Placement {
+        Top,
+        Bottom,
+        Left,
+        Right
+    }
+
+    property string text: ""
+    property string shortcut: ""
+    property Item target: null
+    property int placement: Tooltip.Top
+    property int delay: 420
+    property int offset: 7
+    property real maxWidth: 260
+
+    readonly property real _textW: root.text.length > 0
+        ? Math.ceil(Math.min(tipText.contentWidth > 0 ? tipText.contentWidth : tipMetrics.advanceWidth, root.maxWidth))
+        : 0
+    readonly property real _kbdW: root.shortcut.length > 0 ? kbdChip.implicitWidth : 0
+    readonly property real _contentW: root._textW + (root._textW > 0 && root._kbdW > 0 ? 8 : 0) + root._kbdW
+    readonly property real _contentH: Math.max(
+        root.text.length > 0 ? Math.ceil(tipText.contentHeight > 0 ? tipText.contentHeight : tipMetrics.height) : 0,
+        root._kbdW > 0 ? kbdChip.implicitHeight : 0)
+
+    readonly property int _top: Tooltip.Top
+    readonly property int _bottom: Tooltip.Bottom
+    readonly property int _left: Tooltip.Left
+    readonly property int _right: Tooltip.Right
+    readonly property bool _hasContent: root.text.length > 0 || root.shortcut.length > 0
+    readonly property Item _anchor: root.target ? root.target : root._declaredParent
+
+    property Item _declaredParent: null
+    property HoverHandler _hoverHandler: null
+    property int _resolvedPlacement: Tooltip.Top
+    property real _slideX: 0
+    property real _slideY: 0
+    property real _baseX: 0
+    property real _baseY: 0
+
+    property bool _positioned: false
+    property bool _pointerHovered: false
+    property bool _anchorFocused: false
+
+    function showNow() {
+        if (!root.enabled || !root._hasContent)
+            return;
+        delayTimer.stop();
+        root._positionAndOpen();
+    }
+
+    function hideNow() {
+        delayTimer.stop();
+        if (root.visible)
+            root.close();
+    }
+
+    function _detachHover() {
+        if (root._hoverHandler) {
+            root._hoverHandler.destroy();
+            root._hoverHandler = null;
+        }
+        root._pointerHovered = false;
+        root._anchorFocused = false;
+    }
+
+    function _attachHover() {
+        root._detachHover();
+        const anchor = root._anchor;
+        if (!anchor)
+            return;
+        root._hoverHandler = hoverComp.createObject(anchor);
+        root._anchorFocused = Boolean(anchor.activeFocus);
+    }
+
+    function _syncShow() {
+        if (root._pointerHovered || root._anchorFocused) {
+            if (root.delay <= 0)
+                root._positionAndOpen();
+            else
+                delayTimer.restart();
+        } else {
+            root.hideNow();
+        }
+    }
+
+    function _computePosition(): bool {
+        const anchor = root._anchor;
+        if (!anchor || !anchor.visible)
+            return false;
+        const win = anchor.Window.window;
+        if (!win)
+            return false;
+        const overlay = Basic.Overlay.overlay;
+        if (!overlay)
+            return false;
+
+        root.parent = overlay;
+
+        const w = Math.max(24, root._contentW + 18);
+        const h = Math.max(24, root._contentH + 10);
+        const pos = anchor.mapToItem(overlay, 0, 0);
+        const gap = root.offset;
+        const margin = 8;
+
+        let side = root.placement;
+        if (side === root._top && pos.y - gap - h < margin && pos.y + anchor.height + gap + h <= win.height - margin)
+            side = root._bottom;
+        else if (side === root._bottom && pos.y + anchor.height + gap + h > win.height - margin && pos.y - gap - h >= margin)
+            side = root._top;
+        else if (side === root._left && pos.x - gap - w < margin && pos.x + anchor.width + gap + w <= win.width - margin)
+            side = root._right;
+        else if (side === root._right && pos.x + anchor.width + gap + w > win.width - margin && pos.x - gap - w >= margin)
+            side = root._left;
+
+        root._resolvedPlacement = side;
+
+        let tx = 0;
+        let ty = 0;
+        if (side === root._top) {
+            tx = pos.x + (anchor.width - w) * 0.5;
+            ty = pos.y - gap - h;
+        } else if (side === root._bottom) {
+            tx = pos.x + (anchor.width - w) * 0.5;
+            ty = pos.y + anchor.height + gap;
+        } else if (side === root._left) {
+            tx = pos.x - gap - w;
+            ty = pos.y + (anchor.height - h) * 0.5;
+        } else {
+            tx = pos.x + anchor.width + gap;
+            ty = pos.y + (anchor.height - h) * 0.5;
+        }
+
+        root._baseX = Math.round(Math.max(margin, Math.min(win.width - w - margin, tx)));
+        root._baseY = Math.round(Math.max(margin, Math.min(win.height - h - margin, ty)));
+        return true;
+    }
+
+    function _positionAndOpen() {
+        if (!root._computePosition())
+            return;
+        root._positioned = true;
+        root.open();
+    }
+
+    x: root._baseX + root._slideX
+    y: root._baseY + root._slideY
+    padding: 0
+    leftInset: 0
+    rightInset: 0
+    topInset: 0
+    bottomInset: 0
+    modal: false
+    focus: false
+    closePolicy: Basic.Popup.CloseOnEscape
+    transformOrigin: {
+        if (root._resolvedPlacement === root._top)
+            return Item.Bottom;
+        if (root._resolvedPlacement === root._bottom)
+            return Item.Top;
+        if (root._resolvedPlacement === root._left)
+            return Item.Right;
+        return Item.Left;
+    }
+
+    Component.onCompleted: {
+        if (!root.target && root.parent && root.parent !== Basic.Overlay.overlay)
+            root._declaredParent = root.parent;
+        root._attachHover();
+    }
+
+    Component.onDestruction: {
+        delayTimer.stop();
+        root._detachHover();
+    }
+
+    onTargetChanged: root._attachHover()
+    onEnabledChanged: {
+        if (!root.enabled)
+            root.hideNow();
+    }
+    onAboutToShow: {
+        if (!root._positioned)
+            root._computePosition();
+    }
+    onClosed: {
+        root._positioned = false;
+        root._slideX = 0;
+        root._slideY = 0;
+    }
+
+    Timer {
+        id: delayTimer
+
+        interval: Math.max(0, root.delay)
+        onTriggered: root._positionAndOpen()
+    }
+
+    Connections {
+        target: root._anchor
+
+        function onActiveFocusChanged() {
+            root._anchorFocused = Boolean(root._anchor && root._anchor.activeFocus);
+            if (root.enabled && root._hasContent)
+                root._syncShow();
+        }
+    }
+
+    Component {
+        id: hoverComp
+
+        HoverHandler {
+            enabled: root.enabled && root._hasContent
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.Stylus
+
+            onHoveredChanged: {
+                root._pointerHovered = hovered && point.pressedButtons === Qt.NoButton;
+                root._syncShow();
+            }
+
+            onPointChanged: {
+                if (point.pressedButtons !== Qt.NoButton) {
+                    root._pointerHovered = false;
+                    root.hideNow();
+                }
+            }
+        }
+    }
+
+    enter: Transition {
+        ParallelAnimation {
+            NumberAnimation {
+                property: "opacity"
+                from: 0.0
+                to: 1.0
+                duration: Theme.durationPopupIn
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                property: "scale"
+                from: 0.94
+                to: 1.0
+                duration: Theme.durationPopupIn
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "_slideX"
+                from: root._resolvedPlacement === root._left ? 4 : (root._resolvedPlacement === root._right ? -4 : 0)
+                to: 0
+                duration: Theme.durationPopupIn
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "_slideY"
+                from: root._resolvedPlacement === root._top ? 4 : (root._resolvedPlacement === root._bottom ? -4 : 0)
+                to: 0
+                duration: Theme.durationPopupIn
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
+    exit: Transition {
+        ParallelAnimation {
+            NumberAnimation {
+                property: "opacity"
+                to: 0.0
+                duration: Theme.durationPopupOut
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                property: "scale"
+                to: 0.96
+                duration: Theme.durationPopupOut
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
+    background: Item {
+        ShadowFrame {
+            anchors.fill: parent
+            radius: Theme.radiusSmall
+        }
+
+        FramePlate {
+            id: tipPlate
+
+            anchors.fill: parent
+            fillColor: Theme.isDark
+                ? Theme.mix(Theme.elevatedColor, Theme.textColor, 0.045)
+                : Theme.inverseSurfaceColor
+            borderColor: Theme.isDark
+                ? Theme.mix(Theme.surfaceColor, Theme.textColor, 0.17)
+                : Theme.inverseBorderColor
+            radius: Theme.radiusSmall
+            topSheen: Theme.isDark
+        }
+    }
+
+    contentItem: Item {
+        implicitWidth: Math.max(24, root._contentW + 18)
+        implicitHeight: Math.max(24, root._contentH + 10)
+
+        TextMetrics {
+            id: tipMetrics
+
+            font: tipText.font
+            text: root.text
+        }
+
+        // Wrapped text sits at fixed maxWidth for layout while the popup hugs its actual contentWidth
+        Text {
+            id: tipText
+
+            x: 9
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.text
+            visible: root.text.length > 0
+            width: Math.ceil(Math.min(tipMetrics.advanceWidth, root.maxWidth))
+            wrapMode: Text.Wrap
+            color: Theme.isDark ? Theme.textColor : Theme.inverseTextColor
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSizeSmall
+            renderType: Text.QtRendering
+        }
+
+        Rectangle {
+            id: kbdChip
+
+            x: 9 + root._textW + (root._textW > 0 ? 8 : 0)
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.shortcut.length > 0
+            implicitHeight: kbdKeys.implicitHeight + 4
+            implicitWidth: kbdKeys.implicitWidth + 8
+            antialiasing: true
+            radius: 4
+            color: Theme.withAlpha(Theme.inverseTextColor, 0.11)
+            border.width: Theme.hairlineWidth
+            border.color: Theme.withAlpha(Theme.inverseTextColor, 0.12)
+
+            Kbd {
+                id: kbdKeys
+
+                anchors.centerIn: parent
+                size: Kbd.SM
+                text: root.shortcut
+                fillColor: "transparent"
+                textColor: Theme.withAlpha(Theme.inverseTextColor, 0.78)
+            }
+        }
+    }
+}
