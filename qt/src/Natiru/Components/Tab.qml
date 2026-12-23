@@ -191,6 +191,9 @@ Basic.AbstractButton {
     }
 
     contentItem: Item {
+        implicitWidth: root._vertical ? vRow.implicitWidth : hRow.implicitWidth
+        implicitHeight: root._vertical ? vRow.implicitHeight : hRow.implicitHeight
+
         Row {
             id: hRow
 
@@ -214,7 +217,7 @@ Basic.AbstractButton {
                 color: root.labelColor
                 font.family: Theme.fontFamily
                 font.pixelSize: root._fontSize
-                font.weight: root.selected ? Font.Medium : Font.Normal
+                font.weight: Font.Normal
                 renderType: Text.QtRendering
 
                 Behavior on color {
@@ -271,7 +274,7 @@ Basic.AbstractButton {
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: root._fontSize
-                font.weight: root.selected ? Font.Medium : Font.Normal
+                font.weight: Font.Normal
                 renderType: Text.QtRendering
 
                 Behavior on color {
