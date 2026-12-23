@@ -59,6 +59,13 @@ qt_add_qml_module(natiru_components
         RadioGroup.qml
         ScrollRail.qml
         Select.qml
+        Sidebar.qml
+        SidebarContent.qml
+        SidebarFooter.qml
+        SidebarGroup.qml
+        SidebarHeader.qml
+        SidebarItem.qml
+        SidebarTrigger.qml
         ShimmerText.qml
         Skeleton.qml
         Slider.qml

@@ -27,7 +27,8 @@ Item {
         Sort,
         File,
         Image,
-        ResizeGrip
+        ResizeGrip,
+        Panel
     }
 
     property int kind: MicroGlyph.Close
@@ -82,6 +83,8 @@ Item {
                 return imageGlyph;
             case MicroGlyph.ResizeGrip:
                 return resizeGripGlyph;
+            case MicroGlyph.Panel:
+                return panelGlyph;
             }
             return null;
         }
@@ -593,6 +596,46 @@ Item {
                     startAngle: 0
                     sweepAngle: 360
                 }
+            }
+        }
+    }
+
+    Component {
+        id: panelGlyph
+
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeColor: root.color
+                strokeWidth: root._stroke
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+
+                PathSvg {
+                    path: "M " + (5.8 * root._s) + " " + (4.5 * root._s)
+                        + " H " + (18.2 * root._s)
+                        + " A " + (2.2 * root._s) + " " + (2.2 * root._s) + " 0 0 1 " + (20.4 * root._s) + " " + (6.7 * root._s)
+                        + " V " + (17.3 * root._s)
+                        + " A " + (2.2 * root._s) + " " + (2.2 * root._s) + " 0 0 1 " + (18.2 * root._s) + " " + (19.5 * root._s)
+                        + " H " + (5.8 * root._s)
+                        + " A " + (2.2 * root._s) + " " + (2.2 * root._s) + " 0 0 1 " + (3.6 * root._s) + " " + (17.3 * root._s)
+                        + " V " + (6.7 * root._s)
+                        + " A " + (2.2 * root._s) + " " + (2.2 * root._s) + " 0 0 1 " + (5.8 * root._s) + " " + (4.5 * root._s)
+                        + " Z"
+                }
+            }
+
+            ShapePath {
+                strokeColor: root.color
+                strokeWidth: root._stroke
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+
+                PathMove { x: 9.4 * root._s; y: 4.5 * root._s }
+                PathLine { x: 9.4 * root._s; y: 19.5 * root._s }
             }
         }
     }
