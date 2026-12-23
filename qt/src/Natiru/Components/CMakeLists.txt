@@ -61,6 +61,7 @@ qt_add_qml_module(natiru_components
         RadioGroup.qml
         ScrollRail.qml
         Select.qml
+        ShimmerText.qml
         Skeleton.qml
         Slider.qml
         SmoothWheelHandler.qml
@@ -92,11 +93,15 @@ qt_add_qml_module(natiru_components
 
 qt_add_shaders(natiru_components "natiru_component_shaders"
     BATCHABLE
+    GLSL
+        "100 es,120,150,300 es"
     PREFIX
         /qt/qml/Natiru/Components
     FILES
         shaders/shadow.frag
         shaders/rounded_image.frag
+        shaders/skeleton_shimmer.frag
+        shaders/text_shimmer.frag
 )
 
 target_link_libraries(natiru_components

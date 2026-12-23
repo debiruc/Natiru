@@ -3,8 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Natiru.Core
 
-/* Geometrically clipped shimmer placeholder using Rectangle vertex gradients so Circle, Pill,
- * Rounded, and multi-line shapes clip cleanly without Shape CurveRenderer re-tessellation */
+/* Single-pass SDF skeleton placeholder: the fragment shader clips Rounded, Text, Circle and Pill
+ * silhouettes analytically (no layer FBO, no per-frame JS gradients) and sweeps one tilted highlight
+ * wave whose crest stays synchronized across multi-line bars via a width-scaled phase coordinate
+ * On the software scene graph the ShaderEffect is hidden and a static tinted Rectangle stands in */
 Item {
     id: root
 
@@ -22,14 +24,15 @@ Item {
     property real lineHeight: 12
     property real lineSpacing: 8
     property real lastLineWidth: 0.68
-
-    readonly property bool _multiLine: root.lines > 1
-    readonly property color _baseColor: Theme.isDark
+    property color baseColor: Theme.isDark
         ? Theme.withAlpha(Theme.overlayTint, 0.065)
         : Theme.withAlpha(Theme.overlayTint, 0.088)
-    readonly property color _peakColor: Theme.isDark
+    property color peakColor: Theme.isDark
         ? Theme.withAlpha(Theme.overlayTint, 0.175)
         : Theme.withAlpha(Theme.overlayTint, 0.015)
+
+    readonly property bool _software: GraphicsInfo.api === GraphicsInfo.Software
+    readonly property bool _multiLine: root.lines > 1
     readonly property real _singleRadius: {
         if (root.radius >= 0)
             return root.radius;
@@ -40,27 +43,21 @@ Item {
         return Theme.radiusMedium;
     }
 
-    property real _shimmerPhase: -0.35
+    property real _phase: 0.0
 
-    function _waveMix(t: real, center: real, hw: real): color {
-        if (!root.animated || hw <= 0)
-            return root._baseColor;
-        const dist = Math.abs(t - center) / hw;
-        if (dist >= 1.0)
-            return root._baseColor;
-        const u = 1.0 - dist;
-        return Theme.mix(root._baseColor, root._peakColor, u * u * (3.0 - 2.0 * u));
-    }
+    readonly property real _phaseSpan: 1.0
+    readonly property real _bandWidth: 0.30
+    readonly property real _tilt: 0.22
 
     NumberAnimation {
         target: root
-        property: "_shimmerPhase"
-        from: -0.35
-        to: 1.35
+        property: "_phase"
+        from: 0.0
+        to: 1.0
         duration: 1550
         loops: Animation.Infinite
         easing.type: Easing.InOutSine
-        running: root.animated && root.visible
+        running: root.animated && root.visible && !root._software
     }
 
     implicitWidth: root.shape === Skeleton.Circle ? 40 : 180
@@ -69,29 +66,30 @@ Item {
         : (root.shape === Skeleton.Circle ? 40 : (root.shape === Skeleton.Text ? root.lineHeight : 32))
     Accessible.ignored: true
 
-    Rectangle {
-        id: singleBar
-
-        readonly property real _hw: 0.30
-        readonly property real _c: root._shimmerPhase
-        readonly property real _p1: Math.max(0.001, Math.min(0.997, _c - _hw))
-        readonly property real _p2: Math.max(_p1 + 0.001, Math.min(0.998, _c))
-        readonly property real _p3: Math.max(_p2 + 0.001, Math.min(0.999, _c + _hw))
-
+    ShaderEffect {
         anchors.fill: parent
-        visible: !root._multiLine
+        visible: !root._multiLine && !root._software
+        fragmentShader: "qrc:/qt/qml/Natiru/Components/shaders/skeleton_shimmer.frag.qsb"
+
+        // Property names must match the uniform names in skeleton_shimmer.frag
+        property size u_size: Qt.size(root.width, root.height)
+        property color u_baseColor: root.baseColor
+        property color u_peakColor: root.animated ? root.peakColor : root.baseColor
+        property real u_radius: root._singleRadius
+        property real u_phase: root._phase
+        property real u_phaseSpan: root._phaseSpan
+        property real u_phaseOffset: 0.0
+        property real u_tilt: root._tilt
+        property real u_bandWidth: root._bandWidth
+        property real u_widthScale: 1.0
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: !root._multiLine && root._software
         antialiasing: true
         radius: root._singleRadius
-
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-
-            GradientStop { position: 0.0; color: root._waveMix(0.0, singleBar._c, singleBar._hw) }
-            GradientStop { position: singleBar._p1; color: root._waveMix(singleBar._p1, singleBar._c, singleBar._hw) }
-            GradientStop { position: singleBar._p2; color: root._waveMix(singleBar._p2, singleBar._c, singleBar._hw) }
-            GradientStop { position: singleBar._p3; color: root._waveMix(singleBar._p3, singleBar._c, singleBar._hw) }
-            GradientStop { position: 1.0; color: root._waveMix(1.0, singleBar._c, singleBar._hw) }
-        }
+        color: root.baseColor
     }
 
     Column {
@@ -103,32 +101,43 @@ Item {
         Repeater {
             model: root._multiLine ? root.lines : 0
 
-            Rectangle {
+            Item {
                 id: lineBar
 
                 required property int index
 
                 readonly property bool isLast: index === root.lines - 1
-                readonly property real _scale: width > 0 ? (root.width / width) : 1.0
-                readonly property real _hw: 0.30 * _scale
-                readonly property real _c: root._shimmerPhase * _scale
-                readonly property real _p1: Math.max(0.001, Math.min(0.997, _c - _hw))
-                readonly property real _p2: Math.max(_p1 + 0.001, Math.min(0.998, _c))
-                readonly property real _p3: Math.max(_p2 + 0.001, Math.min(0.999, _c + _hw))
+                readonly property real barWidth: Math.max(24, root.width * (isLast ? Math.max(0.15, Math.min(1.0, root.lastLineWidth)) : 1.0))
+                readonly property real lineRadius: root.radius >= 0 ? root.radius : 4
+                // Maps the bar-local texture coordinate onto the root-width wave so every line crests in lockstep
+                readonly property real waveScale: root.width > 0 ? root.width / Math.max(1, barWidth) : 1.0
 
-                width: Math.max(24, root.width * (isLast ? Math.max(0.15, Math.min(1.0, root.lastLineWidth)) : 1.0))
+                width: barWidth
                 height: root.lineHeight
-                antialiasing: true
-                radius: root.radius >= 0 ? root.radius : 4
 
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
+                ShaderEffect {
+                    anchors.fill: parent
+                    visible: !root._software
+                    fragmentShader: "qrc:/qt/qml/Natiru/Components/shaders/skeleton_shimmer.frag.qsb"
 
-                    GradientStop { position: 0.0; color: root._waveMix(0.0, lineBar._c, lineBar._hw) }
-                    GradientStop { position: lineBar._p1; color: root._waveMix(lineBar._p1, lineBar._c, lineBar._hw) }
-                    GradientStop { position: lineBar._p2; color: root._waveMix(lineBar._p2, lineBar._c, lineBar._hw) }
-                    GradientStop { position: lineBar._p3; color: root._waveMix(lineBar._p3, lineBar._c, lineBar._hw) }
-                    GradientStop { position: 1.0; color: root._waveMix(1.0, lineBar._c, lineBar._hw) }
+                    property size u_size: Qt.size(lineBar.width, lineBar.height)
+                    property color u_baseColor: root.baseColor
+                    property color u_peakColor: root.animated ? root.peakColor : root.baseColor
+                    property real u_radius: lineBar.lineRadius
+                    property real u_phase: root._phase
+                    property real u_phaseSpan: root._phaseSpan
+                    property real u_phaseOffset: 0.0
+                    property real u_tilt: root._tilt
+                    property real u_bandWidth: root._bandWidth
+                    property real u_widthScale: lineBar.waveScale
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: root._software
+                    antialiasing: true
+                    radius: lineBar.lineRadius
+                    color: root.baseColor
                 }
             }
         }

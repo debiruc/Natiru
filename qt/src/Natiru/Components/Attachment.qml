@@ -56,7 +56,6 @@ FocusScope {
 
     property bool _keyboardFocus: false
     property bool _mousePressed: false
-    property real _shimmerPhase: -0.35
 
     readonly property bool _isIdle: root.status === Attachment.Idle
     readonly property bool _isUploading: root.status === Attachment.Uploading
@@ -343,52 +342,20 @@ FocusScope {
             Layout.alignment: Qt.AlignVCenter
             spacing: 2
 
-            Item {
+            ShimmerText {
+                id: titleText
+
                 width: parent.width
-                height: titleText.implicitHeight
-
-                Text {
-                    id: titleText
-
-                    width: parent.width
-                    visible: root._hasName
-                    text: root.name
-                    color: root._titleColor
-                    elide: Text.ElideRight
-                    font.family: Theme.fontFamily
-                    font.pixelSize: root._fontSize
-                    font.weight: Font.Medium
-                    renderType: Text.QtRendering
-                }
-
-                Rectangle {
-                    visible: root._hasName && root._shimmering
-                    anchors.fill: parent
-                    clip: true
-                    color: "transparent"
-                    opacity: 0.32
-
-                    Rectangle {
-                        id: shimmerBand
-
-                        readonly property real _hw: 0.30
-                        readonly property real _c: root._shimmerPhase
-                        readonly property real _p1: Math.max(0.001, Math.min(0.997, _c - _hw))
-                        readonly property real _p2: Math.max(_p1 + 0.001, Math.min(0.998, _c))
-                        readonly property real _p3: Math.max(_p2 + 0.001, Math.min(0.999, _c + _hw))
-
-                        anchors.fill: parent
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: shimmerBand._p1; color: "transparent" }
-                            GradientStop { position: shimmerBand._p2; color: Theme.withAlpha(Theme.brightTextColor, 0.5) }
-                            GradientStop { position: shimmerBand._p3; color: "transparent" }
-                            GradientStop { position: 1.0; color: "transparent" }
-                        }
-                    }
-                }
+                visible: root._hasName
+                text: root.name
+                color: root._titleColor
+                running: root._shimmering
+                elide: Text.ElideRight
+                font: Qt.font({
+                    family: Theme.fontFamily,
+                    pixelSize: root._fontSize,
+                    weight: Font.Medium
+                })
             }
 
             Text {
@@ -561,52 +528,20 @@ FocusScope {
             width: parent.width
             spacing: 2
 
-            Item {
+            ShimmerText {
+                id: verticalTitleText
+
                 width: parent.width
-                height: verticalTitleText.implicitHeight
-
-                Text {
-                    id: verticalTitleText
-
-                    width: parent.width
-                    visible: root._hasName
-                    text: root.name
-                    color: root._titleColor
-                    elide: Text.ElideRight
-                    font.family: Theme.fontFamily
-                    font.pixelSize: root._fontSize
-                    font.weight: Font.Medium
-                    renderType: Text.QtRendering
-                }
-
-                Rectangle {
-                    visible: root._hasName && root._shimmering
-                    anchors.fill: parent
-                    clip: true
-                    color: "transparent"
-                    opacity: 0.32
-
-                    Rectangle {
-                        id: shimmerBandV
-
-                        readonly property real _hw: 0.30
-                        readonly property real _c: root._shimmerPhase
-                        readonly property real _p1: Math.max(0.001, Math.min(0.997, _c - _hw))
-                        readonly property real _p2: Math.max(_p1 + 0.001, Math.min(0.998, _c))
-                        readonly property real _p3: Math.max(_p2 + 0.001, Math.min(0.999, _c + _hw))
-
-                        anchors.fill: parent
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: shimmerBandV._p1; color: "transparent" }
-                            GradientStop { position: shimmerBandV._p2; color: Theme.withAlpha(Theme.brightTextColor, 0.5) }
-                            GradientStop { position: shimmerBandV._p3; color: "transparent" }
-                            GradientStop { position: 1.0; color: "transparent" }
-                        }
-                    }
-                }
+                visible: root._hasName
+                text: root.name
+                color: root._titleColor
+                running: root._shimmering
+                elide: Text.ElideRight
+                font: Qt.font({
+                    family: Theme.fontFamily,
+                    pixelSize: root._fontSize,
+                    weight: Font.Medium
+                })
             }
 
             Text {
@@ -622,16 +557,5 @@ FocusScope {
                 renderType: Text.QtRendering
             }
         }
-    }
-
-    NumberAnimation {
-        target: root
-        property: "_shimmerPhase"
-        from: -0.35
-        to: 1.35
-        duration: 1400
-        loops: Animation.Infinite
-        easing.type: Easing.InOutSine
-        running: root._shimmering && root.visible
     }
 }
