@@ -2,8 +2,10 @@ cmake_minimum_required(VERSION 3.21)
 
 project(Natiru VERSION 0.1.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(PROJECT_IS_TOP_LEVEL AND NOT DEFINED CMAKE_CXX_STANDARD)
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+endif()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickShapes QmlIntegration ShaderTools)
 

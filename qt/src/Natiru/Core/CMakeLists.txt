@@ -28,6 +28,8 @@ target_include_directories(natiru_core
         ${CMAKE_CURRENT_SOURCE_DIR}/include/Natiru/Core
 )
 
+target_compile_features(natiru_core PUBLIC cxx_std_17)
+
 target_link_libraries(natiru_core
     PUBLIC
         Qt6::Quick
