@@ -67,7 +67,8 @@ Declare any subset via `required property`:
 | `ToastHost` / `Toast` / `Toasts` | `Item` / `Item` / `QtObject` | `ToastHost`: `Position(TopLeft\|TopCenter\|TopRight\|BottomLeft\|BottomCenter\|BottomRight)`; `Toast`: `Tone(Neutral\|Info\|Success\|Warn\|Danger)` | `Toasts` singleton: `show`/`info`/`success`/`warn`/`error(title, description?, options?)`, `dismiss(id)`, `clear()`; `options`: `{ iconCode, iconSource, actionText, onAction, closable, duration, showProgress }`; `ToastHost`: `position`, `stacked`, `expanded`, `visibleStackCount`, `maxVisible`, `toastWidth`, `edgeMargin`, `spacing`, `stackOffset`, `listenGlobal`, `toastDelegate`, methods `push`/`dismiss`/`clear`/`dismissFront` |
 | `Progress` | `Item` | `Variant(Bar\|Ring)`, `Size(SM\|MD\|LG)`, `Tone(Accent\|Success\|Warn\|Danger\|Info\|Neutral)` | `value`, `from`, `to`, `indeterminate`, `variant`, `size`, `tone`, `label`, `showValue`, `valueFormatter`, `animated` |
 | `Spinner` | `Item` | `Size(XS\|SM\|MD\|LG)`, `Tone(Accent\|Neutral\|Muted)`, `LabelPosition(Trailing\|Bottom)` | `size`, `customSize`, `tone`, `color`, `strokeWidth`, `showTrack`, `running`, `text`, `labelPosition` |
-| `Skeleton` | `Item` | `Shape(Rounded\|Text\|Circle\|Pill)` | `shape`, `radius`, `animated`, `lines`, `lineHeight`, `lineSpacing`, `lastLineWidth` |
+| `ShimmerText` | `Item` | — | `text`, `running` (glyph-masked sweep on a layer effect shader; idle and software backends stay zero-FBO), `color`, `shimmerColor` (defaults to bright white in Dark, accent in Light), `duration`, `bandWidth`, `tilt`, and pass-through `font`, `renderType`, `elide`, `wrapMode`, `horizontalAlignment`, `verticalAlignment`, `maximumLineCount`, `textFormat` |
+| `Skeleton` | `Item` | `Shape(Rounded\|Text\|Circle\|Pill)` | `shape`, `radius`, `animated`, `lines`, `lineHeight`, `lineSpacing`, `lastLineWidth`; overridable `baseColor`, `peakColor` |
 
 ### `ToastHost` `toastDelegate` Roles
 Declare any subset via `required property`:
