@@ -212,6 +212,7 @@ FocusScope {
             dashPattern: [4, 4]
 
             Behavior on strokeColor {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: Theme.durationFast
                     easing.type: Easing.OutCubic
@@ -386,6 +387,7 @@ FocusScope {
                 color: removeArea.containsMouse ? Theme.fillHover : "transparent"
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -495,6 +497,7 @@ FocusScope {
                     color: removeAreaV.containsMouse ? Theme.fillHover : Theme.withAlpha(Theme.surfaceColor, 0.72)
 
                     Behavior on color {
+                        enabled: !Theme.paletteTransitioning
                         ColorAnimation {
                             duration: Theme.durationFast
                             easing.type: Easing.OutCubic

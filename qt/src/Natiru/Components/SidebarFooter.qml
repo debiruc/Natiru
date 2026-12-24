@@ -57,6 +57,7 @@ Item {
         visible: root.fillColor.a > 0
 
         Behavior on color {
+            enabled: !Theme.paletteTransitioning
             ColorAnimation {
                 duration: Theme.durationFast
                 easing.type: Easing.OutCubic

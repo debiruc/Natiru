@@ -394,6 +394,7 @@ FocusScope {
             color: entryRow.itemHighlighted ? Theme.fillHover : "transparent"
 
             Behavior on color {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: 90
                     easing.type: Easing.OutCubic
@@ -421,6 +422,7 @@ FocusScope {
                     : Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.24 : 0.26)
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -1184,6 +1186,7 @@ FocusScope {
                     color: clearArea.pressed ? Theme.fillPressed : (clearArea.containsMouse ? Theme.fillHover : Theme.fillFaint)
 
                     Behavior on color {
+                        enabled: !Theme.paletteTransitioning
                         ColorAnimation {
                             duration: Theme.durationFast
                             easing.type: Easing.OutCubic

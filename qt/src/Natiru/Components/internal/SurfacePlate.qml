@@ -33,6 +33,7 @@ Item {
     property color _animBorder: root.borderColor
 
     Behavior on _animFill {
+        enabled: !Theme.paletteTransitioning
         ColorAnimation {
             duration: Theme.durationFast
             easing.type: Easing.OutCubic
@@ -40,6 +41,7 @@ Item {
     }
 
     Behavior on _animBorder {
+        enabled: !Theme.paletteTransitioning
         ColorAnimation {
             duration: Theme.durationFast
             easing.type: Easing.OutCubic

@@ -77,6 +77,7 @@ Item {
         color: root._bgColor
 
         Behavior on color {
+            enabled: !Theme.paletteTransitioning
             ColorAnimation {
                 duration: 85
                 easing.type: Easing.OutCubic

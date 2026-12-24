@@ -7,6 +7,7 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <QStyleHints>
+#include <QTimer>
 
 #include <algorithm>
 #include <mutex>
@@ -95,6 +96,30 @@ void Theme::RegisterIconFontLoader(IconFontLoader loader)
 Theme::Theme(QObject* parent) : QObject(parent), m_accent(FromView(tokens::kDefaultAccent)), m_iconFontFamily(EnsureFontsLoaded())
 {
     m_effectiveDark = ResolveEffectiveDark();
+    m_fromColors = BuildTargetColors();
+    m_toColors = m_fromColors;
+    m_currentColors = m_fromColors;
+
+    m_transitionTimer = new QTimer(this);
+    m_transitionTimer->setTimerType(Qt::PreciseTimer);
+    m_transitionTimer->setInterval(16);
+    connect(m_transitionTimer, &QTimer::timeout, this, [this]() {
+        const qint64 elapsed = m_transitionElapsed.elapsed();
+        const int duration = std::max(1, m_activeTransitionDuration);
+        if (elapsed >= duration)
+        {
+            m_transitionTimer->stop();
+            m_currentColors = m_toColors;
+            Q_EMIT paletteChanged();
+            SetPaletteTransitioning(false);
+            return;
+        }
+        const qreal t = m_transitionEasing.valueForProgress(static_cast<qreal>(elapsed) / duration);
+        for (std::size_t i = 0; i < ColorSlotCount; ++i)
+            m_currentColors[i] = MixRgb(m_fromColors[i], m_toColors[i], t);
+        Q_EMIT paletteChanged();
+    });
+
     if (QStyleHints* hints = QGuiApplication::styleHints())
     {
         connect(hints, &QStyleHints::colorSchemeChanged, this, [this](Qt::ColorScheme) {
@@ -112,12 +137,97 @@ bool Theme::ResolveEffectiveDark() const
     return hints->colorScheme() != Qt::ColorScheme::Light;
 }
 
+Theme::ColorArray Theme::BuildTargetColors() const
+{
+    const tokens::PaletteRgba& p = ActivePalette(m_effectiveDark, m_accent);
+    const bool hasCustom = m_customAccent.isValid();
+    ColorArray out;
+    out[Canvas] = FromArgb(p.canvas);
+    out[Surface] = FromArgb(p.surface);
+    out[Elevated] = FromArgb(p.elevated);
+    out[Text] = FromArgb(p.text);
+    out[MutedText] = FromArgb(p.mutedText);
+    out[PlaceholderText] = FromArgb(p.placeholderText);
+    out[FaintText] = FromArgb(p.faintText);
+    out[BrightText] = FromArgb(p.brightText);
+    out[AccentSlot] = hasCustom ? m_customAccent : FromArgb(p.accent);
+    out[AccentHover] = hasCustom
+        ? MixRgb(m_customAccent, m_effectiveDark ? QColor(255, 255, 255) : QColor(0, 0, 0), 0.08)
+        : FromArgb(p.accentHover);
+    out[AccentPressed] = hasCustom ? MixRgb(m_customAccent, QColor(0, 0, 0), 0.16) : FromArgb(p.accentPressed);
+    out[AccentText] = hasCustom
+        ? (m_effectiveDark ? MixRgb(m_customAccent, QColor(255, 255, 255), 0.28) : MixRgb(m_customAccent, QColor(0, 0, 0), 0.16))
+        : FromArgb(p.accentText);
+    out[AccentSoft] = hasCustom ? WithAlphaRgb(m_customAccent, m_effectiveDark ? 0.14 : 0.12) : FromArgb(p.accentSoft);
+    out[AccentBorder] = hasCustom ? WithAlphaRgb(m_customAccent, m_effectiveDark ? 0.42 : 0.36) : FromArgb(p.accentBorder);
+    out[Aura] = m_customAura.isValid() ? m_customAura : FromArgb(p.aura);
+    out[Warn] = FromArgb(p.warn);
+    out[Success] = FromArgb(p.success);
+    out[Danger] = FromArgb(p.danger);
+    out[DangerHover] = FromArgb(p.dangerHover);
+    out[DangerPressed] = FromArgb(p.dangerPressed);
+    out[Info] = FromArgb(p.info);
+    out[FillFaintSlot] = FromArgb(p.fillFaint);
+    out[FillHoverSlot] = FromArgb(p.fillHover);
+    out[FillPressedSlot] = FromArgb(p.fillPressed);
+    out[Border] = FromArgb(p.border);
+    out[HairlineSlot] = FromArgb(p.hairline);
+    out[HairlineStrongSlot] = FromArgb(p.hairlineStrong);
+    out[GlassTintSlot] = FromArgb(p.glassTint);
+    out[TopHighlightSlot] = FromArgb(p.topHighlight);
+    out[Shadow] = FromArgb(p.shadow);
+    out[OverlayTintSlot] = FromArgb(p.overlayTint);
+    out[InverseSurface] = FromArgb(p.inverseSurface);
+    out[InverseText] = FromArgb(p.inverseText);
+    out[InverseBorder] = FromArgb(p.inverseBorder);
+    out[Scrim] = FromArgb(p.scrim);
+    return out;
+}
+
+void Theme::SetPaletteTransitioning(bool transitioning)
+{
+    if (m_paletteTransitioning == transitioning) return;
+    m_paletteTransitioning = transitioning;
+    Q_EMIT paletteTransitioningChanged();
+}
+
+void Theme::BeginPaletteTransition(bool animate)
+{
+    const ColorArray target = BuildTargetColors();
+    if (target == m_currentColors && !m_paletteTransitioning)
+    {
+        Q_EMIT paletteChanged();
+        return;
+    }
+
+    const int duration = TransitionDuration();
+    // Skip animation before any window is created so CLI startup flags settle on frame 0
+    if (!animate || duration <= 0 || QGuiApplication::allWindows().isEmpty())
+    {
+        if (m_transitionTimer) m_transitionTimer->stop();
+        m_fromColors = target;
+        m_toColors = target;
+        m_currentColors = target;
+        SetPaletteTransitioning(false);
+        Q_EMIT paletteChanged();
+        return;
+    }
+
+    m_fromColors = m_currentColors;
+    m_toColors = target;
+    m_activeTransitionDuration = duration;
+    SetPaletteTransitioning(true);
+    m_transitionElapsed.start();
+    m_transitionTimer->start();
+    Q_EMIT paletteChanged();
+}
+
 void Theme::UpdateEffectiveDark()
 {
     const bool next = ResolveEffectiveDark();
     if (m_effectiveDark == next) return;
     m_effectiveDark = next;
-    Q_EMIT paletteChanged();
+    BeginPaletteTransition(true);
 }
 
 void Theme::SetMode(Mode mode)
@@ -137,7 +247,7 @@ void Theme::SetAccent(const QString& accent)
     m_customAccent = QColor();
     m_customAura = QColor();
     Q_EMIT accentChanged();
-    Q_EMIT paletteChanged();
+    BeginPaletteTransition(true);
 }
 
 QStringList Theme::AvailableAccents() const
@@ -164,7 +274,7 @@ void Theme::setCustomAccent(const QColor& primary, const QColor& aura)
     m_customAccent = primary;
     m_customAura = aura.isValid() ? aura : MixRgb(primary, QColor(255, 255, 255), 0.28);
     Q_EMIT accentChanged();
-    Q_EMIT paletteChanged();
+    BeginPaletteTransition(true);
 }
 
 void Theme::clearCustomAccent()
@@ -173,76 +283,44 @@ void Theme::clearCustomAccent()
     m_customAccent = QColor();
     m_customAura = QColor();
     Q_EMIT accentChanged();
-    Q_EMIT paletteChanged();
+    BeginPaletteTransition(true);
 }
 
-QColor Theme::CanvasColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).canvas); }
-QColor Theme::SurfaceColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).surface); }
-QColor Theme::ElevatedColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).elevated); }
-QColor Theme::TextColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).text); }
-QColor Theme::MutedTextColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).mutedText); }
-QColor Theme::PlaceholderTextColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).placeholderText); }
-QColor Theme::FaintTextColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).faintText); }
-QColor Theme::BrightTextColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).brightText); }
-
-QColor Theme::AccentColor() const
-{ return m_customAccent.isValid() ? m_customAccent : FromArgb(ActivePalette(m_effectiveDark, m_accent).accent); }
-
-QColor Theme::AccentHoverColor() const
-{
-    if (m_customAccent.isValid()) return MixRgb(m_customAccent, m_effectiveDark ? QColor(255, 255, 255) : QColor(0, 0, 0), 0.08);
-    return FromArgb(ActivePalette(m_effectiveDark, m_accent).accentHover);
-}
-
-QColor Theme::AccentPressedColor() const
-{
-    if (m_customAccent.isValid()) return MixRgb(m_customAccent, QColor(0, 0, 0), 0.16);
-    return FromArgb(ActivePalette(m_effectiveDark, m_accent).accentPressed);
-}
-
-QColor Theme::AccentTextColor() const
-{
-    if (m_customAccent.isValid())
-        return m_effectiveDark ? MixRgb(m_customAccent, QColor(255, 255, 255), 0.28) : MixRgb(m_customAccent, QColor(0, 0, 0), 0.16);
-    return FromArgb(ActivePalette(m_effectiveDark, m_accent).accentText);
-}
-
-QColor Theme::AccentSoftColor() const
-{
-    if (m_customAccent.isValid()) return WithAlphaRgb(m_customAccent, m_effectiveDark ? 0.14 : 0.12);
-    return FromArgb(ActivePalette(m_effectiveDark, m_accent).accentSoft);
-}
-
-QColor Theme::AccentBorderColor() const
-{
-    if (m_customAccent.isValid()) return WithAlphaRgb(m_customAccent, m_effectiveDark ? 0.42 : 0.36);
-    return FromArgb(ActivePalette(m_effectiveDark, m_accent).accentBorder);
-}
-
-QColor Theme::AuraColor() const
-{ return m_customAura.isValid() ? m_customAura : FromArgb(ActivePalette(m_effectiveDark, m_accent).aura); }
-
-QColor Theme::WarnColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).warn); }
-QColor Theme::SuccessColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).success); }
-QColor Theme::DangerColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).danger); }
-QColor Theme::DangerHoverColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).dangerHover); }
-QColor Theme::DangerPressedColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).dangerPressed); }
-QColor Theme::InfoColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).info); }
-
-QColor Theme::FillFaint() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).fillFaint); }
-QColor Theme::FillHover() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).fillHover); }
-QColor Theme::FillPressed() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).fillPressed); }
-QColor Theme::BorderColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).border); }
-QColor Theme::Hairline() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).hairline); }
-QColor Theme::HairlineStrong() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).hairlineStrong); }
-QColor Theme::GlassTint() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).glassTint); }
-QColor Theme::TopHighlight() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).topHighlight); }
-QColor Theme::ShadowColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).shadow); }
-QColor Theme::OverlayTint() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).overlayTint); }
-QColor Theme::InverseSurfaceColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).inverseSurface); }
-QColor Theme::InverseTextColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).inverseText); }
-QColor Theme::InverseBorderColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).inverseBorder); }
-QColor Theme::ScrimColor() const { return FromArgb(ActivePalette(m_effectiveDark, m_accent).scrim); }
+QColor Theme::CanvasColor() const { return m_currentColors[Canvas]; }
+QColor Theme::SurfaceColor() const { return m_currentColors[Surface]; }
+QColor Theme::ElevatedColor() const { return m_currentColors[Elevated]; }
+QColor Theme::TextColor() const { return m_currentColors[Text]; }
+QColor Theme::MutedTextColor() const { return m_currentColors[MutedText]; }
+QColor Theme::PlaceholderTextColor() const { return m_currentColors[PlaceholderText]; }
+QColor Theme::FaintTextColor() const { return m_currentColors[FaintText]; }
+QColor Theme::BrightTextColor() const { return m_currentColors[BrightText]; }
+QColor Theme::AccentColor() const { return m_currentColors[AccentSlot]; }
+QColor Theme::AccentHoverColor() const { return m_currentColors[AccentHover]; }
+QColor Theme::AccentPressedColor() const { return m_currentColors[AccentPressed]; }
+QColor Theme::AccentTextColor() const { return m_currentColors[AccentText]; }
+QColor Theme::AccentSoftColor() const { return m_currentColors[AccentSoft]; }
+QColor Theme::AccentBorderColor() const { return m_currentColors[AccentBorder]; }
+QColor Theme::AuraColor() const { return m_currentColors[Aura]; }
+QColor Theme::WarnColor() const { return m_currentColors[Warn]; }
+QColor Theme::SuccessColor() const { return m_currentColors[Success]; }
+QColor Theme::DangerColor() const { return m_currentColors[Danger]; }
+QColor Theme::DangerHoverColor() const { return m_currentColors[DangerHover]; }
+QColor Theme::DangerPressedColor() const { return m_currentColors[DangerPressed]; }
+QColor Theme::InfoColor() const { return m_currentColors[Info]; }
+QColor Theme::FillFaint() const { return m_currentColors[FillFaintSlot]; }
+QColor Theme::FillHover() const { return m_currentColors[FillHoverSlot]; }
+QColor Theme::FillPressed() const { return m_currentColors[FillPressedSlot]; }
+QColor Theme::BorderColor() const { return m_currentColors[Border]; }
+QColor Theme::Hairline() const { return m_currentColors[HairlineSlot]; }
+QColor Theme::HairlineStrong() const { return m_currentColors[HairlineStrongSlot]; }
+QColor Theme::GlassTint() const { return m_currentColors[GlassTintSlot]; }
+QColor Theme::TopHighlight() const { return m_currentColors[TopHighlightSlot]; }
+QColor Theme::ShadowColor() const { return m_currentColors[Shadow]; }
+QColor Theme::OverlayTint() const { return m_currentColors[OverlayTintSlot]; }
+QColor Theme::InverseSurfaceColor() const { return m_currentColors[InverseSurface]; }
+QColor Theme::InverseTextColor() const { return m_currentColors[InverseText]; }
+QColor Theme::InverseBorderColor() const { return m_currentColors[InverseBorder]; }
+QColor Theme::ScrimColor() const { return m_currentColors[Scrim]; }
 
 QString Theme::FontFamily() const { return m_fontFamily.isEmpty() ? FromView(tokens::kFontFamily) : m_fontFamily; }
 void Theme::SetFontFamily(const QString& family)
@@ -392,6 +470,28 @@ void Theme::SetDurationPopupOut(int value)
 { ApplyInt(DurationPopupOut(), value, m_durationPopupOut, tokens::kDurationPopupOut, [this]() { Q_EMIT motionChanged(); }); }
 void Theme::ResetDurationPopupOut() { SetDurationPopupOut(tokens::kDurationPopupOut); }
 
+int Theme::TransitionDuration() const
+{ return m_transitionDuration >= 0 ? m_transitionDuration : DurationNormal(); }
+
+void Theme::SetTransitionDuration(int value)
+{
+    const int clamped = value < 0 ? -1 : value;
+    if (m_transitionDuration == clamped) return;
+    m_transitionDuration = clamped;
+    if (m_transitionDuration == 0 && m_paletteTransitioning)
+    {
+        if (m_transitionTimer) m_transitionTimer->stop();
+        m_fromColors = m_toColors;
+        m_currentColors = m_toColors;
+        Q_EMIT paletteChanged();
+        SetPaletteTransitioning(false);
+    }
+    Q_EMIT motionChanged();
+}
+
+void Theme::ResetTransitionDuration()
+{ SetTransitionDuration(-1); }
+
 void Theme::ClearOverrides()
 {
     m_fontFamily.clear();
@@ -401,6 +501,7 @@ void Theme::ClearOverrides()
     m_spacingXS = m_spacingSmall = m_spacingMedium = m_spacingLarge = m_spacingXL = -1;
     m_durationFast = m_durationNormal = m_durationSlow = -1;
     m_durationPress = m_durationPopupIn = m_durationPopupOut = -1;
+    m_transitionDuration = -1;
 }
 
 QStringList Theme::availablePresets() const

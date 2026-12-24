@@ -462,6 +462,7 @@ FocusScope {
             color: clearArea.pressed ? Theme.fillPressed : (clearArea.containsMouse ? Theme.fillHover : Theme.fillFaint)
 
             Behavior on color {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: Theme.durationFast
                     easing.type: Easing.OutCubic
@@ -502,6 +503,7 @@ FocusScope {
         z: 5
 
         Behavior on color {
+            enabled: !Theme.paletteTransitioning
             ColorAnimation {
                 duration: Theme.durationFast
                 easing.type: Easing.OutCubic

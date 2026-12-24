@@ -177,6 +177,7 @@ Item {
                 : (root._keyboardFocus && headerItem.activeFocus && !root._ownFrame ? Theme.fillFaint : "transparent")
 
             Behavior on color {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: Theme.durationFast
                     easing.type: Easing.OutCubic

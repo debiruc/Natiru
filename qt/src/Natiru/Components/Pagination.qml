@@ -137,6 +137,7 @@ FocusScope {
             }
 
             Behavior on color {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: Theme.durationFast
                     easing.type: Easing.OutCubic

@@ -541,6 +541,7 @@ Basic.Popup {
                         border.color: Theme.accentBorderColor
 
                         Behavior on color {
+                            enabled: !Theme.paletteTransitioning
                             ColorAnimation {
                                 duration: Theme.durationFast
                                 easing.type: Easing.OutCubic

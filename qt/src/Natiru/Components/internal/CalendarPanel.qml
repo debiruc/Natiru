@@ -407,6 +407,7 @@ Item {
                         color: prevArea.containsMouse && !root._prevMonthDisabled ? Theme.fillHover : "transparent"
 
                         Behavior on color {
+                            enabled: !Theme.paletteTransitioning
                             ColorAnimation {
                                 duration: Theme.durationFast
                                 easing.type: Easing.OutCubic
@@ -548,6 +549,7 @@ Item {
                         color: nextArea.containsMouse && !root._nextMonthDisabled ? Theme.fillHover : "transparent"
 
                         Behavior on color {
+                            enabled: !Theme.paletteTransitioning
                             ColorAnimation {
                                 duration: Theme.durationFast
                                 easing.type: Easing.OutCubic

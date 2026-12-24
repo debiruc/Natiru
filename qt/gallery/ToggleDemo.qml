@@ -293,6 +293,7 @@ ColumnLayout {
                 border.color: plainToggle.targetHovered ? Theme.hairlineStrong : Theme.hairline
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -300,6 +301,7 @@ ColumnLayout {
                 }
 
                 Behavior on border.color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic

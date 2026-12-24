@@ -1,10 +1,16 @@
 #pragma once
 
 #include <QColor>
+#include <QEasingCurve>
+#include <QElapsedTimer>
 #include <QObject>
 #include <QString>
 #include <QStringList>
 #include <QtQmlIntegration/qqmlintegration.h>
+
+#include <array>
+
+class QTimer;
 
 namespace natiru
 {
@@ -102,6 +108,8 @@ public:
     Q_PROPERTY(int durationPress READ DurationPress WRITE SetDurationPress RESET ResetDurationPress NOTIFY motionChanged)
     Q_PROPERTY(int durationPopupIn READ DurationPopupIn WRITE SetDurationPopupIn RESET ResetDurationPopupIn NOTIFY motionChanged)
     Q_PROPERTY(int durationPopupOut READ DurationPopupOut WRITE SetDurationPopupOut RESET ResetDurationPopupOut NOTIFY motionChanged)
+    Q_PROPERTY(int transitionDuration READ TransitionDuration WRITE SetTransitionDuration RESET ResetTransitionDuration NOTIFY motionChanged)
+    Q_PROPERTY(bool paletteTransitioning READ PaletteTransitioning NOTIFY paletteTransitioningChanged)
     Q_PROPERTY(QString preset READ Preset NOTIFY presetChanged)
 
 public:
@@ -242,6 +250,10 @@ public:
     int DurationPopupOut() const;
     void SetDurationPopupOut(int value);
     void ResetDurationPopupOut();
+    int TransitionDuration() const;
+    void SetTransitionDuration(int value);
+    void ResetTransitionDuration();
+    bool PaletteTransitioning() const { return m_paletteTransitioning; }
 
     QString Preset() const { return m_preset; }
 
@@ -259,6 +271,7 @@ Q_SIGNALS:
     void accentChanged();
     void iconFontFamilyChanged();
     void paletteChanged();
+    void paletteTransitioningChanged();
     void typographyChanged();
     void radiusChanged();
     void spacingChanged();
@@ -266,8 +279,52 @@ Q_SIGNALS:
     void presetChanged();
 
 private:
+    enum ColorSlot
+    {
+        Canvas = 0,
+        Surface,
+        Elevated,
+        Text,
+        MutedText,
+        PlaceholderText,
+        FaintText,
+        BrightText,
+        AccentSlot,
+        AccentHover,
+        AccentPressed,
+        AccentText,
+        AccentSoft,
+        AccentBorder,
+        Aura,
+        Warn,
+        Success,
+        Danger,
+        DangerHover,
+        DangerPressed,
+        Info,
+        FillFaintSlot,
+        FillHoverSlot,
+        FillPressedSlot,
+        Border,
+        HairlineSlot,
+        HairlineStrongSlot,
+        GlassTintSlot,
+        TopHighlightSlot,
+        Shadow,
+        OverlayTintSlot,
+        InverseSurface,
+        InverseText,
+        InverseBorder,
+        Scrim,
+        ColorSlotCount,
+    };
+    using ColorArray = std::array<QColor, ColorSlotCount>;
+
     bool ResolveEffectiveDark() const;
     void UpdateEffectiveDark();
+    ColorArray BuildTargetColors() const;
+    void BeginPaletteTransition(bool animate);
+    void SetPaletteTransitioning(bool transitioning);
 
     Mode m_mode = Dark;
     bool m_effectiveDark = true;
@@ -276,6 +333,14 @@ private:
     QColor m_customAura;
     QString m_iconFontFamily;
     QString m_preset = QStringLiteral("default");
+    bool m_paletteTransitioning = false;
+    int m_activeTransitionDuration = 0;
+    ColorArray m_fromColors;
+    ColorArray m_toColors;
+    ColorArray m_currentColors;
+    QElapsedTimer m_transitionElapsed;
+    QEasingCurve m_transitionEasing{QEasingCurve::OutCubic};
+    QTimer* m_transitionTimer = nullptr;
 
     // Runtime overrides: an unset value (<= 0 for ints, empty for strings) falls back to the token table
     QString m_fontFamily;
@@ -302,6 +367,7 @@ private:
     int m_durationPress = -1;
     int m_durationPopupIn = -1;
     int m_durationPopupOut = -1;
+    int m_transitionDuration = -1;
 
     void ClearOverrides();
 };

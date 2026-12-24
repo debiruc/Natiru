@@ -982,7 +982,7 @@ Item {
                             }
 
                             Behavior on color {
-                                enabled: root.animatedSelection
+                                enabled: root.animatedSelection && !Theme.paletteTransitioning
                                 ColorAnimation {
                                     duration: Theme.durationFast
                                     easing.type: Easing.OutCubic

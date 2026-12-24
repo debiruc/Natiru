@@ -70,13 +70,6 @@ Window {
         anchors.fill: parent
         color: Theme.canvasColor
 
-        Behavior on color {
-            ColorAnimation {
-                duration: Theme.durationNormal
-                easing.type: Easing.OutCubic
-            }
-        }
-
         RowLayout {
             anchors.fill: parent
             spacing: 0

@@ -332,6 +332,7 @@ Item {
                 : Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.20 : 0.16)
 
             Behavior on color {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: Theme.durationFast
                     easing.type: Easing.OutCubic
