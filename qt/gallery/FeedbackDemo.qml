@@ -77,13 +77,15 @@ ColumnLayout {
                     N.Toggle {
                         anchors.verticalCenter: parent.verticalCenter
                         size: N.Toggle.SM
+                        controlled: true
                         checked: root.toastStacked
-                        onToggled: root.toastStackedToggled(checked)
+                        onToggled: root.toastStackedToggled(!root.toastStacked)
                     }
                 }
 
                 N.TabBar {
                     size: N.TabBar.SM
+                    controlled: true
                     currentValue: root.toastPosition
                     onActivated: value => root.toastPositionSelected(Number(value))
 

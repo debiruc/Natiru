@@ -320,6 +320,18 @@ Item {
         if (!root.hovered)
             root._suppressNextToggle = false;
     }
+    onVisibleChanged: {
+        if (!visible && popover.visible)
+            root.close();
+    }
+    onEnabledChanged: {
+        if (!enabled && popover.visible)
+            root.close();
+    }
+    Component.onDestruction: {
+        if (popover.visible)
+            popover.close();
+    }
 
     Item {
         id: triggerItem
@@ -391,6 +403,7 @@ Item {
             spacing: root.contentGap
 
             MicroGlyph {
+                Layout.alignment: Qt.AlignVCenter
                 kind: root.showTime ? MicroGlyph.Clock : MicroGlyph.Calendar
                 size: root.iconSize
                 color: root.hasSelection ? Theme.textColor : root.iconColor
@@ -398,6 +411,8 @@ Item {
 
             Text {
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                verticalAlignment: Text.AlignVCenter
                 text: root.displayText
                 color: root.hasSelection ? Theme.textColor : Theme.placeholderTextColor
                 elide: Text.ElideRight
@@ -409,6 +424,7 @@ Item {
 
             Item {
                 visible: root._showClear
+                Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: root.clearSize
                 Layout.preferredHeight: root.clearSize
 
@@ -445,6 +461,7 @@ Item {
             }
 
             MicroGlyph {
+                Layout.alignment: Qt.AlignVCenter
                 kind: MicroGlyph.ChevronDown
                 size: 13
                 color: root.iconColor

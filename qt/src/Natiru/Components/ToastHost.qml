@@ -208,7 +208,6 @@ Item {
         root._expandedTotalHeight = active > 0 ? acc - root.spacing : 0;
     }
 
-    anchors.fill: parent
     z: 950
     focus: false
 
@@ -230,6 +229,7 @@ Item {
         }
     }
 
+    onPositionChanged: Qt.callLater(root._recomputeMetrics)
     onSpacingChanged: root._recomputeMetrics()
     on_SlotWidthChanged: Qt.callLater(root._recomputeMetrics)
     on_PointerInStackChanged: Qt.callLater(root._syncHoverExpand)

@@ -32,6 +32,7 @@ Item {
     property int indicatorSide: TabBar.Leading
     property int currentIndex: 0
     property var currentValue: undefined
+    property bool controlled: false
     property bool equalWidth: false
     property bool accentIndicator: false
     property real radius: -1
@@ -64,8 +65,20 @@ Item {
         ? Math.max(4, root._trackRadius - 2)
         : (root.size === TabBar.SM ? Theme.radiusSmall : Theme.radiusMedium)
 
-    readonly property Tab _activeTab: (root.currentIndex >= 0 && root.currentIndex < root._tabs.length)
-        ? (root._tabs[root.currentIndex] as Tab)
+    readonly property int _effectiveIndex: {
+        if (root.controlled && root.currentValue !== undefined) {
+            for (let i = 0; i < root._tabs.length; ++i) {
+                const tab = root._tabs[i] as Tab;
+                if (tab && tab.value === root.currentValue)
+                    return i;
+            }
+            return -1;
+        }
+        return root.currentIndex;
+    }
+
+    readonly property Tab _activeTab: (root._effectiveIndex >= 0 && root._effectiveIndex < root._tabs.length)
+        ? (root._tabs[root._effectiveIndex] as Tab)
         : null
 
     readonly property color _trackFill: Theme.isDark
@@ -117,6 +130,11 @@ Item {
         root._tabs = list;
         if (list.length === 0)
             return;
+        if (root.controlled) {
+            glider.syncTarget();
+            readyTimer.restart();
+            return;
+        }
         if (root.currentValue !== undefined) {
             root._applyValue(root.currentValue);
         } else {
@@ -133,7 +151,7 @@ Item {
     }
 
     function _applyValue(val: var) {
-        if (root._syncing || val === undefined)
+        if (root._syncing || root.controlled || val === undefined)
             return;
         for (let i = 0; i < root._tabs.length; ++i) {
             const tab = root._tabs[i] as Tab;
@@ -149,7 +167,7 @@ Item {
     }
 
     function _applyIndex(idx: int) {
-        if (root._syncing || idx < 0 || idx >= root._tabs.length)
+        if (root._syncing || root.controlled || idx < 0 || idx >= root._tabs.length)
             return;
         const tab = root._tabs[idx] as Tab;
         if (tab && tab.value !== undefined && root.currentValue !== tab.value) {
@@ -165,11 +183,13 @@ Item {
         const tab = root._tabs[idx] as Tab;
         if (!tab || !tab.enabled)
             return;
-        root._syncing = true;
-        root.currentIndex = idx;
-        if (tab.value !== undefined)
-            root.currentValue = tab.value;
-        root._syncing = false;
+        if (!root.controlled) {
+            root._syncing = true;
+            root.currentIndex = idx;
+            if (tab.value !== undefined)
+                root.currentValue = tab.value;
+            root._syncing = false;
+        }
         root.activated(tab.value !== undefined ? tab.value : idx, idx);
     }
 

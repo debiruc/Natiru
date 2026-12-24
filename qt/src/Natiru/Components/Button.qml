@@ -35,6 +35,7 @@ Basic.Button {
     property bool loading: false
     property string loadingText: ""
     property bool pressScaleEnabled: true
+    property real pressScaleAmount: 0.97
 
     // Group-splicing contract shared with ButtonGroupText and future form controls
     readonly property string natiruGroupSlot: "button"
@@ -139,7 +140,7 @@ Basic.Button {
     topInset: 0
     bottomInset: 0
     opacity: !root.enabled ? Theme.disabledOpacity : (root.loading ? 0.86 : 1.0)
-    scale: root.pressScaleEnabled && !d.inGroup && !d.isLink && root.interactive && root.pressed ? 0.97 : 1.0
+    scale: root.pressScaleEnabled && !d.inGroup && !d.isLink && root.interactive && root.pressed ? root.pressScaleAmount : 1.0
     z: d.inGroup ? (root.activeFocus ? 3 : ((root.hovered || root.pressed) ? 2 : (d.activeChecked ? 1 : 0))) : 0
 
     onActiveFocusChanged: {

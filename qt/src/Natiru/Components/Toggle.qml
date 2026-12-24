@@ -23,6 +23,7 @@ Basic.AbstractButton {
     property int checkedIconCode: 0
     property int uncheckedIconCode: 0
     property bool loading: false
+    property bool controlled: false
     property Item triggerTarget: null
 
     readonly property bool targetHovered: d.effectiveHovered
@@ -69,9 +70,11 @@ Basic.AbstractButton {
         ? Theme.accentColor
         : (Theme.isDark ? Theme.canvasColor : Theme.mutedTextColor)
 
-    checkable: true
+    checkable: !root.controlled
     activeFocusOnTab: true
     Accessible.role: Accessible.CheckBox
+    Accessible.checkable: true
+    Accessible.checked: root.checked
     implicitWidth: root.implicitContentWidth
     implicitHeight: Math.max(root.trackHeight, root.implicitContentHeight)
     padding: 0
@@ -80,6 +83,11 @@ Basic.AbstractButton {
     topInset: 0
     bottomInset: 0
     opacity: !root.enabled ? Theme.disabledOpacity : (root.loading ? 0.88 : 1.0)
+
+    onClicked: {
+        if (root.controlled)
+            root.toggled();
+    }
 
     onActiveFocusChanged: {
         if (!activeFocus) {

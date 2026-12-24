@@ -16,7 +16,7 @@ Basic.AbstractButton {
     // Managed by the enclosing TabBar
     readonly property string natiruTabSlot: "tab"
 
-    readonly property bool selected: d.bar !== null && d.tabIndex >= 0 && d.bar.currentIndex === d.tabIndex
+    readonly property bool selected: d.bar !== null && d.tabIndex >= 0 && d.bar._effectiveIndex === d.tabIndex
 
     property real hoverRadius: d.bar ? d.bar._pillRadius : Theme.radiusSmall
 

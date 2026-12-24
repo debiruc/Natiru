@@ -442,6 +442,7 @@ Window {
             }
         }
         N.ToastHost {
+            anchors.fill: parent
             position: root.toastPosition
             stacked: root.toastStacked
             expanded: root.toastExpanded

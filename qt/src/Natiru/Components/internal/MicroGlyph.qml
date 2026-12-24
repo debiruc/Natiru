@@ -47,7 +47,9 @@ Item {
     Accessible.ignored: true
 
     Loader {
-        anchors.fill: parent
+        width: root.size
+        height: root.size
+        anchors.centerIn: parent
         sourceComponent: {
             switch (root.kind) {
             case MicroGlyph.Close:

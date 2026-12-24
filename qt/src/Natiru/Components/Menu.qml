@@ -36,6 +36,8 @@ Basic.Popup {
     property bool _suppressPending: false
     property double _lastHideMs: 0
     property bool _closingInternally: false
+    readonly property Item _watchedAnchor: root._currentAnchor ? root._currentAnchor : root.anchorTarget
+    readonly property var _hostWindow: root._watchedAnchor ? root._watchedAnchor.Window.window : (root.parent ? root.parent.Window.window : null)
 
     function openAt(anchor, align) {
         if (!anchor)
@@ -402,6 +404,49 @@ Basic.Popup {
         root._slideY = 0;
         root._highlightedIndex = -1;
         root._applyHighlights();
+    }
+
+    Component.onDestruction: {
+        if (root.visible)
+            root.close();
+    }
+
+    Connections {
+        target: root._watchedAnchor
+        ignoreUnknownSignals: true
+
+        function onVisibleChanged() {
+            if (root._menuOpen && root._watchedAnchor && !root._watchedAnchor.visible) {
+                root._closingInternally = true;
+                root.close();
+            }
+        }
+
+        function onEnabledChanged() {
+            if (root._menuOpen && root._watchedAnchor && !root._watchedAnchor.enabled) {
+                root._closingInternally = true;
+                root.close();
+            }
+        }
+    }
+
+    Connections {
+        target: root._hostWindow
+        ignoreUnknownSignals: true
+
+        function onActiveChanged() {
+            if (root._menuOpen && root._hostWindow && !root._hostWindow.active) {
+                root._closingInternally = true;
+                root.close();
+            }
+        }
+
+        function onClosing() {
+            if (root._menuOpen) {
+                root._closingInternally = true;
+                root.close();
+            }
+        }
     }
 
     Connections {

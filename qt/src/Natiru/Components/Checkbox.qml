@@ -24,6 +24,7 @@ Basic.AbstractButton {
     property string description: ""
     property bool indeterminate: false
     property bool invalid: false
+    property bool controlled: false
     property Item triggerTarget: null
 
     readonly property bool targetHovered: d.effectiveHovered
@@ -71,9 +72,11 @@ Basic.AbstractButton {
         return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.16 : 0.20);
     }
 
-    checkable: true
+    checkable: !root.controlled
     activeFocusOnTab: true
     Accessible.role: Accessible.CheckBox
+    Accessible.checkable: true
+    Accessible.checked: root.checked
     Accessible.name: root.text
     implicitWidth: root.implicitContentWidth
     implicitHeight: Math.max(root.boxSize, root.implicitContentHeight)
@@ -86,6 +89,10 @@ Basic.AbstractButton {
 
     // Clicking an indeterminate tri-state checkbox promotes cleanly to checked
     onClicked: {
+        if (root.controlled) {
+            root.toggled();
+            return;
+        }
         if (root.indeterminate) {
             root.indeterminate = false;
             root.checked = true;

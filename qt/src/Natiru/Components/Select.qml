@@ -24,6 +24,7 @@ FocusScope {
     property var model: []
     property int currentIndex: -1
     property var currentValue: undefined
+    property bool controlled: false
     property string placeholderText: qsTr("Select...")
     property int variant: Select.Filled
     property int size: Select.MD
@@ -40,8 +41,19 @@ FocusScope {
 
     readonly property bool popupOpen: root._popupOpen
     readonly property int count: root.model ? root.model.length : 0
-    readonly property var currentItem: (root.currentIndex >= 0 && root.currentIndex < root.count)
-        ? root.model[root.currentIndex] : null
+    readonly property int _effectiveIndex: {
+        if (root.controlled && root.currentValue !== undefined) {
+            const len = root._modelCount();
+            for (let i = 0; i < len; ++i) {
+                if (root._valueOf(root.model[i], i) === root.currentValue)
+                    return i;
+            }
+            return -1;
+        }
+        return root.currentIndex;
+    }
+    readonly property var currentItem: (root._effectiveIndex >= 0 && root._effectiveIndex < root.count)
+        ? root.model[root._effectiveIndex] : null
     readonly property string currentLabel: root._labelOf(root.currentItem)
 
     signal selected(var value, int index)
@@ -57,12 +69,15 @@ FocusScope {
     property bool _popupOpen: false
     property real _popupSlide: 0
     property bool _popupHeldFocus: false
+    property bool _suppressNextToggle: false
+    property bool _closingInternally: false
 
     function open() {
         if (!root.enabled || root.count === 0)
             return;
+        root._suppressNextToggle = false;
         root._positionPopup();
-        root._highlightedIndex = root.currentIndex >= 0 ? root.currentIndex : root._firstEnabled();
+        root._highlightedIndex = root._effectiveIndex >= 0 ? root._effectiveIndex : root._firstEnabled();
         popup.open();
         Qt.callLater(() => {
             root._ensureHighlightedVisible();
@@ -70,21 +85,32 @@ FocusScope {
     }
 
     function close() {
+        if (!popup.visible)
+            return;
+        root._closingInternally = true;
         popup.close();
     }
 
     function toggle() {
-        if (root._popupOpen)
+        if (root._popupOpen) {
             root.close();
-        else
-            root.open();
+            return;
+        }
+        // CloseOnPressOutside closes the popup on press before the trigger emits clicked on release
+        if (root._suppressNextToggle) {
+            root._suppressNextToggle = false;
+            return;
+        }
+        root.open();
     }
 
     function clear() {
-        root._syncing = true;
-        root.currentIndex = -1;
-        root.currentValue = undefined;
-        root._syncing = false;
+        if (!root.controlled) {
+            root._syncing = true;
+            root.currentIndex = -1;
+            root.currentValue = undefined;
+            root._syncing = false;
+        }
         root.cleared();
     }
 
@@ -177,11 +203,13 @@ FocusScope {
         if (root._disabledOf(entry))
             return;
         const val = root._valueOf(entry, idx);
-        root._syncing = true;
-        root.currentIndex = idx;
-        root.currentValue = val;
-        root._syncing = false;
-        popup.close();
+        if (!root.controlled) {
+            root._syncing = true;
+            root.currentIndex = idx;
+            root.currentValue = val;
+            root._syncing = false;
+        }
+        root.close();
         trigger.forceActiveFocus(Qt.MouseFocusReason);
         root.selected(val, idx);
     }
@@ -191,7 +219,7 @@ FocusScope {
     }
 
     function _syncFromValue() {
-        if (root._syncing)
+        if (root._syncing || root.controlled)
             return;
         if (root.currentValue === undefined) {
             if (root._ready && root.currentIndex !== -1) {
@@ -220,7 +248,7 @@ FocusScope {
     }
 
     function _syncFromIndex() {
-        if (root._syncing)
+        if (root._syncing || root.controlled)
             return;
         const len = root._modelCount();
         const val = (root.currentIndex >= 0 && root.currentIndex < len)
@@ -297,7 +325,7 @@ FocusScope {
         required property bool disabled
         required property bool multiple
 
-        readonly property bool selected: optionRow.index === root.currentIndex
+        readonly property bool selected: optionRow.index === root._effectiveIndex
         readonly property bool highlighted: optionRow.index === root._highlightedIndex && !optionRow.disabled
         readonly property bool hasCustom: root.optionDelegate !== null
         property Item custom: null
@@ -354,18 +382,21 @@ FocusScope {
 
             Icon {
                 visible: optionRow.hasIcon
+                Layout.alignment: Qt.AlignVCenter
                 code: optionRow.iconCode
                 source: optionRow.iconSource
                 size: 14
                 color: optionRow.selected || optionRow.highlighted ? Theme.textColor : Theme.mutedTextColor
             }
 
-            Column {
+            ColumnLayout {
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
                 spacing: 1
 
                 Text {
-                    width: parent.width
+                    Layout.fillWidth: true
+                    verticalAlignment: Text.AlignVCenter
                     text: optionRow.label
                     color: optionRow.selected || optionRow.highlighted ? Theme.textColor : Theme.mutedTextColor
                     elide: Text.ElideRight
@@ -376,7 +407,7 @@ FocusScope {
                 }
 
                 Text {
-                    width: parent.width
+                    Layout.fillWidth: true
                     visible: optionRow.desc.length > 0
                     text: optionRow.desc
                     color: Theme.placeholderTextColor
@@ -389,6 +420,7 @@ FocusScope {
 
             MicroGlyph {
                 visible: optionRow.selected
+                Layout.alignment: Qt.AlignVCenter
                 kind: MicroGlyph.Check
                 size: 13
                 color: Theme.accentTextColor
@@ -452,7 +484,7 @@ FocusScope {
         return itemSrc.toString().length > 0 ? itemSrc : root.leadingIconSource;
     }
     readonly property bool _showLeadingIcon: root._activeIconCode > 0 || root._activeIconSource.toString().length > 0
-    readonly property bool _showClear: root.clearable && root.enabled && root.currentIndex >= 0
+    readonly property bool _showClear: root.clearable && root.enabled && root._effectiveIndex >= 0
 
     property int targetHeight: chrome.targetHeight
     property int fontSize: chrome.fontSize
@@ -490,17 +522,36 @@ FocusScope {
 
     Component.onCompleted: {
         const len = root._modelCount();
-        if (root.currentValue !== undefined)
-            root._syncFromValue();
-        else if (root.currentIndex >= 0 && root.currentIndex < len)
-            root._syncFromIndex();
-        else if (root.currentIndex >= len)
-            root.currentIndex = -1;
+        if (!root.controlled) {
+            if (root.currentValue !== undefined)
+                root._syncFromValue();
+            else if (root.currentIndex >= 0 && root.currentIndex < len)
+                root._syncFromIndex();
+            else if (root.currentIndex >= len)
+                root.currentIndex = -1;
+        }
         root._ready = true;
     }
 
+    Component.onDestruction: {
+        if (popup.visible)
+            popup.close();
+    }
+
+    onHoveredChanged: {
+        if (!root.hovered)
+            root._suppressNextToggle = false;
+    }
+    onVisibleChanged: {
+        if (!visible && popup.visible)
+            root.close();
+    }
+    onEnabledChanged: {
+        if (!enabled && popup.visible)
+            root.close();
+    }
     onModelChanged: {
-        if (!root._ready)
+        if (!root._ready || root.controlled)
             return;
         const len = root._modelCount();
         if (root.currentValue !== undefined) {
@@ -599,6 +650,7 @@ FocusScope {
 
             Icon {
                 visible: root._showLeadingIcon
+                Layout.alignment: Qt.AlignVCenter
                 code: root._activeIconCode
                 source: root._activeIconSource
                 size: root.iconSize
@@ -607,8 +659,10 @@ FocusScope {
 
             Text {
                 Layout.fillWidth: true
-                text: root.currentIndex >= 0 ? root.currentLabel : root.placeholderText
-                color: root.currentIndex >= 0 ? Theme.textColor : Theme.placeholderTextColor
+                Layout.alignment: Qt.AlignVCenter
+                verticalAlignment: Text.AlignVCenter
+                text: root._effectiveIndex >= 0 ? root.currentLabel : root.placeholderText
+                color: root._effectiveIndex >= 0 ? Theme.textColor : Theme.placeholderTextColor
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
                 font.pixelSize: root.fontSize
@@ -617,6 +671,7 @@ FocusScope {
 
             Item {
                 visible: root._showClear
+                Layout.alignment: Qt.AlignVCenter
                 Layout.preferredWidth: root.clearSize
                 Layout.preferredHeight: root.clearSize
 
@@ -653,6 +708,7 @@ FocusScope {
             }
 
             MicroGlyph {
+                Layout.alignment: Qt.AlignVCenter
                 kind: MicroGlyph.ChevronDown
                 size: 13
                 color: root.iconColor
@@ -686,7 +742,7 @@ FocusScope {
                 return root._openLeft ? Item.BottomRight : Item.BottomLeft;
             return root._openLeft ? Item.TopRight : Item.TopLeft;
         }
-        closePolicy: Basic.Popup.CloseOnEscape | Basic.Popup.CloseOnPressOutsideParent
+        closePolicy: Basic.Popup.CloseOnEscape | Basic.Popup.CloseOnPressOutside
         onAboutToShow: {
             root._popupOpen = true;
             root._popupHeldFocus = false;
@@ -695,6 +751,12 @@ FocusScope {
             root._popupOpen = false;
             if (popupBody.activeFocus || popup.activeFocus)
                 root._popupHeldFocus = true;
+            if (root._closingInternally) {
+                root._closingInternally = false;
+                root._suppressNextToggle = false;
+                return;
+            }
+            root._suppressNextToggle = triggerHover.hovered;
         }
         onClosed: {
             root._popupOpen = false;

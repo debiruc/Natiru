@@ -25,6 +25,7 @@ Basic.AbstractButton {
     property bool invalid: false
     property var value: undefined
     property RadioGroup group: null
+    property bool controlled: false
     property Item triggerTarget: null
 
     readonly property bool targetHovered: d.effectiveHovered
@@ -96,11 +97,13 @@ Basic.AbstractButton {
         target.forceActiveFocus(Qt.TabFocusReason);
     }
 
-    checkable: true
-    autoExclusive: root.group === null
-    Basic.ButtonGroup.group: root.group ? root.group._buttonGroup : null
+    checkable: !root.controlled
+    autoExclusive: !root.controlled && root.group === null
+    Basic.ButtonGroup.group: !root.controlled && root.group ? root.group._buttonGroup : null
     activeFocusOnTab: true
     Accessible.role: Accessible.RadioButton
+    Accessible.checkable: true
+    Accessible.checked: root.checked
     Accessible.name: root.text
     implicitWidth: root.implicitContentWidth
     implicitHeight: Math.max(root.ringSize, root.implicitContentHeight)
@@ -110,6 +113,11 @@ Basic.AbstractButton {
     topInset: 0
     bottomInset: 0
     opacity: root.enabled ? 1.0 : Theme.disabledOpacity
+
+    onClicked: {
+        if (root.controlled)
+            root.toggled();
+    }
 
     Component.onCompleted: {
         if (root.group)
@@ -155,14 +163,20 @@ Basic.AbstractButton {
     Keys.onReturnPressed: event => {
         if (!root.enabled)
             return;
-        root.checked = true;
+        if (root.controlled)
+            root.toggled();
+        else
+            root.checked = true;
         event.accepted = true;
     }
 
     Keys.onEnterPressed: event => {
         if (!root.enabled)
             return;
-        root.checked = true;
+        if (root.controlled)
+            root.toggled();
+        else
+            root.checked = true;
         event.accepted = true;
     }
 

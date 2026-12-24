@@ -88,6 +88,8 @@ Basic.Popup {
     property real _slideY: 0
 
     readonly property Item _defaultAnchor: root.anchorTarget ? root.anchorTarget : root._declaredParent
+    readonly property Item _watchedAnchor: root._currentAnchor ? root._currentAnchor : root._defaultAnchor
+    readonly property var _hostWindow: root._watchedAnchor ? root._watchedAnchor.Window.window : (root.parent ? root.parent.Window.window : null)
     readonly property bool _hasHeader: root.title.length > 0
         || root.description.length > 0
         || (root.showHeaderExtra && root._headerExtraCount > 0)
@@ -289,6 +291,41 @@ Basic.Popup {
     Component.onCompleted: {
         if (!root.anchorTarget && root.parent && root.parent !== Basic.Overlay.overlay)
             root._declaredParent = root.parent;
+    }
+
+    Component.onDestruction: {
+        if (root.visible)
+            root.close();
+    }
+
+    Connections {
+        target: root._watchedAnchor
+        ignoreUnknownSignals: true
+
+        function onVisibleChanged() {
+            if (root._popoverOpen && root._watchedAnchor && !root._watchedAnchor.visible)
+                root.dismiss();
+        }
+
+        function onEnabledChanged() {
+            if (root._popoverOpen && root._watchedAnchor && !root._watchedAnchor.enabled)
+                root.dismiss();
+        }
+    }
+
+    Connections {
+        target: root._hostWindow
+        ignoreUnknownSignals: true
+
+        function onActiveChanged() {
+            if (root._popoverOpen && root._hostWindow && !root._hostWindow.active)
+                root.dismiss();
+        }
+
+        function onClosing() {
+            if (root._popoverOpen)
+                root.dismiss();
+        }
     }
 
     onAboutToShow: {

@@ -22,9 +22,14 @@ Basic.Popup {
     property real maxHeightRatio: 0.85
     property string title: ""
     property string description: ""
+    property int titleFontSize: Theme.fontSizeTitle - 1
+    property int titleFontWeight: Font.Medium
+    property int descriptionFontSize: Theme.fontSizeSmall
     property real radius: Theme.radiusGlass
     property real contentPadding: Theme.spacingLarge
     property real sectionSpacing: Theme.spacingMedium
+    property real enterScale: 0.95
+    property real enterOffsetY: 0
     property bool closable: true
     property bool closeOnScrimClick: true
     property bool closeOnEscape: true
@@ -43,6 +48,7 @@ Basic.Popup {
     readonly property bool modalOpen: root._modalOpen
 
     property bool _modalOpen: false
+    property real _enterSlideY: 0
 
     /* Slot measurements are reported upward by the default contentItem so subclasses may replace
      * contentItem: or background: without the root holding references into either */
@@ -71,7 +77,8 @@ Basic.Popup {
     readonly property bool _showHeaderRule: root._hasHeader && root.showHeaderDivider && (root._hasBody || root._hasFooter)
     readonly property bool _showFooterRule: root._hasFooter && root.showFooterDivider && (root._hasHeader || root._hasBody)
 
-    readonly property real _chromeH: root.contentPadding * 2
+    readonly property real _vPad: root.topPadding + root.bottomPadding
+    readonly property real _chromeH: root._vPad
         + (root._hasHeader ? root._headerRowHeight : 0)
         + (root._showHeaderRule ? Theme.hairlineWidth + root.sectionSpacing : 0)
         + (root._hasHeader && (root._hasBody || root._hasFooter) ? root.sectionSpacing : 0)
@@ -85,10 +92,14 @@ Basic.Popup {
     anchors.centerIn: parent
     width: Math.round(Math.min(root.customWidth > 0 ? root.customWidth : root._presetWidth, Math.max(260, root._winW - 32)))
     height: Math.round(Math.min(root._maxTotalH,
-        root._chromeH + root._bodyViewportH > root.contentPadding * 2
+        root._chromeH + root._bodyViewportH > root._vPad
             ? root._chromeH + root._bodyViewportH
-            : Math.max(root.contentPadding * 2, root.implicitContentHeight)))
-    padding: 0
+            : Math.max(root._vPad, root.implicitContentHeight + root._vPad)))
+    padding: root.contentPadding
+    topPadding: root.contentPadding
+    bottomPadding: root.contentPadding
+    leftPadding: root.contentPadding
+    rightPadding: root.contentPadding
     modal: true
     dim: true
     focus: true
@@ -98,7 +109,10 @@ Basic.Popup {
 
     onAboutToShow: root._modalOpen = true
     onAboutToHide: root._modalOpen = false
-    onClosed: root._modalOpen = false
+    onClosed: {
+        root._modalOpen = false;
+        root._enterSlideY = 0;
+    }
 
     Basic.Overlay.modal: Rectangle {
         color: Theme.scrimColor
@@ -115,8 +129,16 @@ Basic.Popup {
             }
             NumberAnimation {
                 property: "scale"
-                from: 0.95
+                from: root.enterScale
                 to: 1.0
+                duration: Theme.durationPopupIn
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "_enterSlideY"
+                from: root.enterOffsetY
+                to: 0
                 duration: Theme.durationPopupIn
                 easing.type: Easing.OutCubic
             }
@@ -133,7 +155,14 @@ Basic.Popup {
             }
             NumberAnimation {
                 property: "scale"
-                to: 0.96
+                to: Math.min(1.0, root.enterScale + 0.01)
+                duration: Theme.durationPopupOut
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "_enterSlideY"
+                to: root.enterOffsetY
                 duration: Theme.durationPopupOut
                 easing.type: Easing.OutCubic
             }
@@ -141,6 +170,10 @@ Basic.Popup {
     }
 
     background: Item {
+        transform: Translate {
+            y: root._enterSlideY
+        }
+
         ShadowFrame {
             anchors.fill: parent
             radius: root.radius
@@ -162,6 +195,9 @@ Basic.Popup {
         id: modalBody
 
         implicitHeight: modalCol.implicitHeight
+        transform: Translate {
+            y: root._enterSlideY
+        }
 
         Binding { target: root; property: "_headerRowHeight"; value: headerRow.implicitHeight }
         Binding { target: root; property: "_bodySlotHeight"; value: bodySlot.implicitHeight }
@@ -183,7 +219,6 @@ Basic.Popup {
             id: modalCol
 
             anchors.fill: parent
-            anchors.margins: root.contentPadding
             spacing: root.sectionSpacing
 
             RowLayout {
@@ -214,8 +249,8 @@ Basic.Popup {
                         color: Theme.textColor
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeTitle - 1
-                        font.weight: Font.Medium
+                        font.pixelSize: root.titleFontSize
+                        font.weight: root.titleFontWeight
                         renderType: Text.QtRendering
                     }
 
@@ -226,7 +261,7 @@ Basic.Popup {
                         color: Theme.mutedTextColor
                         wrapMode: Text.Wrap
                         font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: root.descriptionFontSize
                         renderType: Text.QtRendering
                     }
                 }
