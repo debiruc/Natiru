@@ -105,12 +105,11 @@ Item {
             if (child && child instanceof Tab) {
                 const tab = child as Tab;
                 root._watchTab(tab);
-                tab._bar = root;
                 if (tab.visible) {
-                    tab._tabIndex = list.length;
+                    tab._attachBar(root, list.length);
                     list.push(tab);
                 } else {
-                    tab._tabIndex = -1;
+                    tab._attachBar(root, -1);
                 }
                 root._applyLayout(tab);
             }
@@ -403,6 +402,7 @@ Item {
             color: Theme.accentColor
 
             Behavior on color {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: Theme.durationFast
                     easing.type: Easing.OutCubic

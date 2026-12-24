@@ -259,7 +259,7 @@ FocusScope {
                 continue;
             if (kid instanceof SidebarItem) {
                 const item = kid as SidebarItem;
-                item._sidebar = root;
+                item.sidebar = root;
                 root._watch(item);
                 out.push(item);
             } else if (kid instanceof SidebarGroup) {

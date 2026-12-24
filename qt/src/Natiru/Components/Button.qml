@@ -38,36 +38,9 @@ Basic.Button {
 
     // Group-splicing contract shared with ButtonGroupText and future form controls
     readonly property string natiruGroupSlot: "button"
-    property bool _inGroup: false
-    property bool _flatLeft: false
-    property bool _flatRight: false
-    property bool _flatTop: false
-    property bool _flatBottom: false
-    property bool _hideLeftBorder: false
-    property bool _hideRightBorder: false
-    property bool _hideTopBorder: false
-    property bool _hideBottomBorder: false
-
-    property bool _keyboardFocus: false
-
-    readonly property bool _isPrimary: root.variant === Button.Primary
-    readonly property bool _isSecondary: root.variant === Button.Secondary
-    readonly property bool _isOutline: root.variant === Button.Outline
-    readonly property bool _isGhost: root.variant === Button.Ghost
-    readonly property bool _isLink: root.variant === Button.Link
-    readonly property bool _isDanger: root.variant === Button.Danger
 
     readonly property bool interactive: root.enabled && !root.loading
     readonly property bool focused: root.activeFocus
-    readonly property bool _activeChecked: root.checkable && root.checked
-    readonly property bool _hasLeadingIcon: root.iconCode > 0 || root.iconSource.toString().length > 0
-    readonly property bool _hasTrailingIcon: root.trailingIconCode > 0 || root.trailingIconSource.toString().length > 0
-    readonly property string _displayText: root.loading && root.loadingText.length > 0 ? root.loadingText : root.text
-    readonly property bool _isSingleIcon: (root.iconOnly || root._displayText.length === 0)
-        && (root._hasLeadingIcon || root._hasTrailingIcon || root.loading)
-    readonly property bool _showLabel: !root._isSingleIcon && root._displayText.length > 0
-    readonly property bool _showLeadingSlot: root.loading || root._hasLeadingIcon
-    readonly property bool _showTrailingSlot: root._hasTrailingIcon && !(root._isSingleIcon && root.loading)
 
     property int targetHeight: root.size === Button.LG ? 40
         : (root.size === Button.MD ? 34 : (root.size === Button.XS ? 24 : 28))
@@ -84,30 +57,23 @@ Basic.Button {
         ? root.height * 0.5
         : (root.radius >= 0 ? root.radius
            : (root.size === Button.MD || root.size === Button.LG ? Theme.radiusMedium : Theme.radiusSmall))
-    readonly property bool _allFlat: (root._flatLeft && root._flatRight) || (root._flatTop && root._flatBottom)
-    readonly property real _effectiveRadius: root._allFlat ? 0 : root.baseRadius
-    readonly property real _ringRadius: root._effectiveRadius > 0 ? root._effectiveRadius + 2 : 2
-
-    readonly property color _checkedFill: root.interactive && root.pressed
-        ? Theme.fillPressed
-        : Theme.fillHover
 
     property color fillColor: {
-        if (root._isLink)
+        if (d.isLink)
             return "transparent";
-        if (root._isPrimary) {
+        if (d.isPrimary) {
             if (root.interactive && root.pressed)
                 return Theme.accentPressedColor;
             return root.interactive && root.hovered ? Theme.accentHoverColor : Theme.accentColor;
         }
-        if (root._isDanger) {
+        if (d.isDanger) {
             if (root.interactive && root.pressed)
                 return Theme.dangerPressedColor;
             return root.interactive && root.hovered ? Theme.dangerHoverColor : Theme.dangerColor;
         }
-        if (root._activeChecked)
-            return root._checkedFill;
-        if (root._isOutline || root._isGhost) {
+        if (d.activeChecked)
+            return d.checkedFill;
+        if (d.isOutline || d.isGhost) {
             if (root.interactive && root.pressed)
                 return Theme.fillPressed;
             return root.interactive && root.hovered ? Theme.fillHover : "transparent";
@@ -118,41 +84,54 @@ Basic.Button {
     }
 
     property color borderColor: {
-        if (root._isLink || root._isGhost)
+        if (d.isLink || d.isGhost)
             return "transparent";
-        if (root._isPrimary || root._isDanger)
+        if (d.isPrimary || d.isDanger)
             return Theme.isDark ? Theme.topHighlight : "transparent";
-        if (root._isOutline)
+        if (d.isOutline)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.13 : 0.15);
         return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.08 : 0.10);
     }
 
     property color labelColor: {
-        if (root._isPrimary || root._isDanger)
+        if (d.isPrimary || d.isDanger)
             return Theme.brightTextColor;
-        if (root._isLink) {
+        if (d.isLink) {
             if (root.interactive && root.pressed)
                 return Theme.accentPressedColor;
             return root.interactive && root.hovered ? Theme.accentHoverColor : Theme.accentTextColor;
         }
-        if (root._activeChecked)
+        if (d.activeChecked)
             return Theme.accentTextColor;
-        if (root._isOutline)
+        if (d.isOutline)
             return Theme.textColor;
         return root.interactive && (root.hovered || root.pressed) ? Theme.textColor : Theme.mutedTextColor;
     }
 
+    function _setGroupEdges(inGroup: bool, flatLeft: bool, flatRight: bool, flatTop: bool, flatBottom: bool,
+                            hideLeft: bool, hideRight: bool, hideTop: bool, hideBottom: bool) {
+        d.inGroup = inGroup;
+        d.flatLeft = flatLeft;
+        d.flatRight = flatRight;
+        d.flatTop = flatTop;
+        d.flatBottom = flatBottom;
+        d.hideLeftBorder = hideLeft;
+        d.hideRightBorder = hideRight;
+        d.hideTopBorder = hideTop;
+        d.hideBottomBorder = hideBottom;
+    }
+
     activeFocusOnTab: true
     implicitHeight: root.targetHeight
-    implicitWidth: root._isSingleIcon
+    implicitWidth: d.isSingleIcon
         ? root.targetHeight
-        : (root._isLink
+        : (d.isLink
            ? root.implicitContentWidth + leftPadding + rightPadding
            : Math.max(root.targetHeight, root.implicitContentWidth + leftPadding + rightPadding))
-    leftPadding: root._isLink ? 2
-        : (root._isSingleIcon ? 0 : (root._showLeadingSlot ? Math.max(4, root.baseHPad - 2) : root.baseHPad))
-    rightPadding: root._isLink ? 2
-        : (root._isSingleIcon ? 0 : (root._showTrailingSlot ? Math.max(4, root.baseHPad - 2) : root.baseHPad))
+    leftPadding: d.isLink ? 2
+        : (d.isSingleIcon ? 0 : (d.showLeadingSlot ? Math.max(4, root.baseHPad - 2) : root.baseHPad))
+    rightPadding: d.isLink ? 2
+        : (d.isSingleIcon ? 0 : (d.showTrailingSlot ? Math.max(4, root.baseHPad - 2) : root.baseHPad))
     topPadding: 0
     bottomPadding: 0
     leftInset: 0
@@ -160,17 +139,58 @@ Basic.Button {
     topInset: 0
     bottomInset: 0
     opacity: !root.enabled ? Theme.disabledOpacity : (root.loading ? 0.86 : 1.0)
-    scale: root.pressScaleEnabled && !root._inGroup && !root._isLink && root.interactive && root.pressed ? 0.97 : 1.0
-    z: root._inGroup ? (root.activeFocus ? 3 : ((root.hovered || root.pressed) ? 2 : (root._activeChecked ? 1 : 0))) : 0
+    scale: root.pressScaleEnabled && !d.inGroup && !d.isLink && root.interactive && root.pressed ? 0.97 : 1.0
+    z: d.inGroup ? (root.activeFocus ? 3 : ((root.hovered || root.pressed) ? 2 : (d.activeChecked ? 1 : 0))) : 0
 
     onActiveFocusChanged: {
         if (!activeFocus) {
-            root._keyboardFocus = false;
+            d.keyboardFocus = false;
         } else {
-            root._keyboardFocus = focusReason === Qt.TabFocusReason
+            d.keyboardFocus = focusReason === Qt.TabFocusReason
                 || focusReason === Qt.BacktabFocusReason
                 || focusReason === Qt.ShortcutFocusReason;
         }
+    }
+
+    /* Keep internal derived state off the AbstractButton root so QML property notify indices stay
+     * below Qt's mod-64 connectionMask collision with pressAndHold (66) and doubleClicked (67) */
+    QtObject {
+        id: d
+
+        property bool inGroup: false
+        property bool flatLeft: false
+        property bool flatRight: false
+        property bool flatTop: false
+        property bool flatBottom: false
+        property bool hideLeftBorder: false
+        property bool hideRightBorder: false
+        property bool hideTopBorder: false
+        property bool hideBottomBorder: false
+        property bool keyboardFocus: false
+
+        readonly property bool isPrimary: root.variant === Button.Primary
+        readonly property bool isSecondary: root.variant === Button.Secondary
+        readonly property bool isOutline: root.variant === Button.Outline
+        readonly property bool isGhost: root.variant === Button.Ghost
+        readonly property bool isLink: root.variant === Button.Link
+        readonly property bool isDanger: root.variant === Button.Danger
+
+        readonly property bool activeChecked: root.checkable && root.checked
+        readonly property bool hasLeadingIcon: root.iconCode > 0 || root.iconSource.toString().length > 0
+        readonly property bool hasTrailingIcon: root.trailingIconCode > 0 || root.trailingIconSource.toString().length > 0
+        readonly property string displayText: root.loading && root.loadingText.length > 0 ? root.loadingText : root.text
+        readonly property bool isSingleIcon: (root.iconOnly || d.displayText.length === 0)
+            && (d.hasLeadingIcon || d.hasTrailingIcon || root.loading)
+        readonly property bool showLabel: !d.isSingleIcon && d.displayText.length > 0
+        readonly property bool showLeadingSlot: root.loading || d.hasLeadingIcon
+        readonly property bool showTrailingSlot: d.hasTrailingIcon && !(d.isSingleIcon && root.loading)
+
+        readonly property bool allFlat: (d.flatLeft && d.flatRight) || (d.flatTop && d.flatBottom)
+        readonly property real effectiveRadius: d.allFlat ? 0 : root.baseRadius
+        readonly property real ringRadius: d.effectiveRadius > 0 ? d.effectiveRadius + 2 : 2
+        readonly property color checkedFill: root.interactive && root.pressed
+            ? Theme.fillPressed
+            : Theme.fillHover
     }
 
     Behavior on scale {
@@ -223,10 +243,10 @@ Basic.Button {
             antialiasing: true
             color: "transparent"
             border.width: 2
-            border.color: root._isDanger ? Theme.withAlpha(Theme.dangerColor, 0.55) : Theme.accentBorderColor
-            radius: root._ringRadius
-            opacity: root._keyboardFocus ? 1.0 : 0.0
-            visible: root._keyboardFocus || opacity > 0.001
+            border.color: d.isDanger ? Theme.withAlpha(Theme.dangerColor, 0.55) : Theme.accentBorderColor
+            radius: d.ringRadius
+            opacity: d.keyboardFocus ? 1.0 : 0.0
+            visible: d.keyboardFocus || opacity > 0.001
 
             Behavior on opacity {
                 OpacityAnimator {
@@ -238,18 +258,18 @@ Basic.Button {
 
         SurfacePlate {
             anchors.fill: parent
-            visible: !root._isLink && !root._isGhost
+            visible: !d.isLink
             fillColor: root.fillColor
             borderColor: root.borderColor
             radius: root.baseRadius
-            flatLeft: root._flatLeft
-            flatRight: root._flatRight
-            flatTop: root._flatTop
-            flatBottom: root._flatBottom
-            drawLeft: !root._hideLeftBorder || root._activeChecked
-            drawRight: !root._hideRightBorder
-            drawTop: !root._hideTopBorder || root._activeChecked
-            drawBottom: !root._hideBottomBorder
+            flatLeft: d.flatLeft
+            flatRight: d.flatRight
+            flatTop: d.flatTop
+            flatBottom: d.flatBottom
+            drawLeft: !d.hideLeftBorder || d.activeChecked
+            drawRight: !d.hideRightBorder
+            drawTop: !d.hideTopBorder || d.activeChecked
+            drawBottom: !d.hideBottomBorder
         }
     }
 
@@ -279,7 +299,7 @@ Basic.Button {
 
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !root.loading && root._hasLeadingIcon
+                visible: !root.loading && d.hasLeadingIcon
                 code: root.iconCode
                 source: root.iconSource
                 size: root.iconSize
@@ -288,16 +308,17 @@ Basic.Button {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root._showLabel
-                text: root._displayText
+                visible: d.showLabel
+                text: d.displayText
                 color: root.labelColor
                 font.family: Theme.fontFamily
                 font.pixelSize: root.fontSize
-                font.weight: root._isPrimary || root._isDanger || root._activeChecked ? Font.Medium : Font.Normal
-                font.underline: root._isLink && root.interactive && (root.hovered || root._keyboardFocus)
+                font.weight: d.isPrimary || d.isDanger || d.activeChecked ? Font.Medium : Font.Normal
+                font.underline: d.isLink && root.interactive && (root.hovered || d.keyboardFocus)
                 renderType: Text.QtRendering
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -307,7 +328,7 @@ Basic.Button {
 
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root._showTrailingSlot
+                visible: d.showTrailingSlot
                 code: root.trailingIconCode
                 source: root.trailingIconSource
                 size: root.iconSize

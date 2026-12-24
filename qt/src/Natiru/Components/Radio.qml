@@ -27,58 +27,47 @@ Basic.AbstractButton {
     property RadioGroup group: null
     property Item triggerTarget: null
 
-    readonly property bool targetHovered: root._effectiveHovered
-    readonly property bool targetPressed: root._effectivePressed
-
-    property bool _keyboardFocus: false
-    property bool _targetHovered: false
-    property bool _targetPressed: false
+    readonly property bool targetHovered: d.effectiveHovered
+    readonly property bool targetPressed: d.effectivePressed
 
     readonly property bool interactive: root.enabled
     readonly property bool focused: root.activeFocus
-    readonly property bool _effectiveHovered: root.enabled && (root.hovered || root._targetHovered)
-    readonly property bool _effectivePressed: root.enabled && (root.pressed || root._targetPressed)
-    readonly property bool _hasText: root.text.length > 0
-    readonly property bool _hasDescription: root.description.length > 0
-    readonly property bool _hasLabelBlock: root._hasText || root._hasDescription
-    readonly property bool _leadingLabel: root._hasLabelBlock && root.labelPosition === Radio.Leading
 
     property int ringSize: root.size === Radio.LG ? 20 : (root.size === Radio.SM ? 15 : 17)
     property real dotSize: root.size === Radio.LG ? 8 : (root.size === Radio.SM ? 5.5 : 6.5)
     property int fontSize: root.size === Radio.LG ? Theme.fontSizeBase
         : (root.size === Radio.SM ? Theme.fontSizeSmall : Theme.fontSizeMedium)
     property int descFontSize: root.size === Radio.LG ? Theme.fontSizeSmall : Theme.fontSizeMicro
-    readonly property real _px: 1.0 / Math.max(1.0, Screen.devicePixelRatio)
 
     property color ringFill: {
         if (root.checked) {
             if (root.invalid) {
-                if (root._effectivePressed)
+                if (d.effectivePressed)
                     return Theme.dangerPressedColor;
-                return root._effectiveHovered ? Theme.dangerHoverColor : Theme.dangerColor;
+                return d.effectiveHovered ? Theme.dangerHoverColor : Theme.dangerColor;
             }
-            if (root._effectivePressed)
+            if (d.effectivePressed)
                 return Theme.accentPressedColor;
-            return root._effectiveHovered ? Theme.accentHoverColor : Theme.accentColor;
+            return d.effectiveHovered ? Theme.accentHoverColor : Theme.accentColor;
         }
         if (Theme.isDark) {
-            if (root._effectivePressed)
+            if (d.effectivePressed)
                 return Theme.mix(Theme.surfaceColor, Theme.textColor, 0.10);
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, root._effectiveHovered ? 0.075 : 0.042);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, d.effectiveHovered ? 0.075 : 0.042);
         }
-        if (root._effectivePressed)
+        if (d.effectivePressed)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, 0.085);
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, root._effectiveHovered ? 0.058 : 0.032);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, d.effectiveHovered ? 0.058 : 0.032);
     }
 
     property color ringBorder: {
         if (root.checked)
             return Theme.isDark ? Theme.topHighlight : "transparent";
         if (root.invalid)
-            return Theme.mix(Theme.surfaceColor, Theme.dangerColor, root._effectiveHovered ? 0.78 : 0.62);
-        if (root._effectivePressed)
+            return Theme.mix(Theme.surfaceColor, Theme.dangerColor, d.effectiveHovered ? 0.78 : 0.62);
+        if (d.effectivePressed)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.30 : 0.34);
-        if (root._effectiveHovered)
+        if (d.effectiveHovered)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.26 : 0.30);
         return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.16 : 0.20);
     }
@@ -134,12 +123,28 @@ Basic.AbstractButton {
 
     onActiveFocusChanged: {
         if (!activeFocus) {
-            root._keyboardFocus = false;
+            d.keyboardFocus = false;
         } else {
-            root._keyboardFocus = focusReason === Qt.TabFocusReason
+            d.keyboardFocus = focusReason === Qt.TabFocusReason
                 || focusReason === Qt.BacktabFocusReason
                 || focusReason === Qt.ShortcutFocusReason;
         }
+    }
+
+    QtObject {
+        id: d
+
+        property bool keyboardFocus: false
+        property bool targetHovered: false
+        property bool targetPressed: false
+
+        readonly property bool effectiveHovered: root.enabled && (root.hovered || d.targetHovered)
+        readonly property bool effectivePressed: root.enabled && (root.pressed || d.targetPressed)
+        readonly property bool hasText: root.text.length > 0
+        readonly property bool hasDescription: root.description.length > 0
+        readonly property bool hasLabelBlock: d.hasText || d.hasDescription
+        readonly property bool leadingLabel: d.hasLabelBlock && root.labelPosition === Radio.Leading
+        readonly property real px: 1.0 / Math.max(1.0, Screen.devicePixelRatio)
     }
 
     HoverHandler {
@@ -186,8 +191,8 @@ Basic.AbstractButton {
         active: root.triggerTarget !== null
         onActiveChanged: {
             if (!active) {
-                root._targetHovered = false;
-                root._targetPressed = false;
+                d.targetHovered = false;
+                d.targetPressed = false;
             }
         }
         sourceComponent: Component {
@@ -197,14 +202,14 @@ Basic.AbstractButton {
                 z: -1
 
                 Binding {
-                    target: root
-                    property: "_targetHovered"
+                    target: d
+                    property: "targetHovered"
                     value: proxyHover.hovered
                 }
 
                 Binding {
-                    target: root
-                    property: "_targetPressed"
+                    target: d
+                    property: "targetPressed"
                     value: proxyArea.pressed
                 }
 
@@ -230,12 +235,12 @@ Basic.AbstractButton {
         id: contentRow
 
         spacing: Theme.spacingMedium
-        layoutDirection: root._leadingLabel ? Qt.RightToLeft : Qt.LeftToRight
+        layoutDirection: d.leadingLabel ? Qt.RightToLeft : Qt.LeftToRight
 
         Item {
             id: ringSlot
 
-            y: root._hasDescription
+            y: d.hasDescription
                 ? Math.max(0, Math.round((labelMetrics.height - root.ringSize) * 0.5))
                 : Math.round((contentRow.height - root.ringSize) * 0.5)
             width: root.ringSize
@@ -256,8 +261,8 @@ Basic.AbstractButton {
                 border.width: 2
                 border.color: root.invalid ? Theme.withAlpha(Theme.dangerColor, 0.55) : Theme.accentBorderColor
                 radius: height * 0.5
-                opacity: root._keyboardFocus ? 1.0 : 0.0
-                visible: root._keyboardFocus || opacity > 0.001
+                opacity: d.keyboardFocus ? 1.0 : 0.0
+                visible: d.keyboardFocus || opacity > 0.001
 
                 Behavior on opacity {
                     OpacityAnimator {
@@ -269,7 +274,7 @@ Basic.AbstractButton {
 
             Item {
                 anchors.fill: parent
-                scale: root._effectivePressed ? 0.92 : 1.0
+                scale: d.effectivePressed ? 0.92 : 1.0
 
                 Behavior on scale {
                     ScaleAnimator {
@@ -286,9 +291,10 @@ Basic.AbstractButton {
                     ShapePath {
                         fillColor: root.ringFill
                         strokeColor: root.ringBorder
-                        strokeWidth: root.ringBorder.a > 0 ? root._px : -1
+                        strokeWidth: root.ringBorder.a > 0 ? d.px : -1
 
                         Behavior on fillColor {
+                            enabled: !Theme.paletteTransitioning
                             ColorAnimation {
                                 duration: Theme.durationFast
                                 easing.type: Easing.OutCubic
@@ -296,6 +302,7 @@ Basic.AbstractButton {
                         }
 
                         Behavior on strokeColor {
+                            enabled: !Theme.paletteTransitioning
                             ColorAnimation {
                                 duration: Theme.durationFast
                                 easing.type: Easing.OutCubic
@@ -305,8 +312,8 @@ Basic.AbstractButton {
                         PathAngleArc {
                             centerX: root.ringSize * 0.5
                             centerY: root.ringSize * 0.5
-                            radiusX: root.ringSize * 0.5 - (root.ringBorder.a > 0 ? root._px * 0.5 : 0)
-                            radiusY: root.ringSize * 0.5 - (root.ringBorder.a > 0 ? root._px * 0.5 : 0)
+                            radiusX: root.ringSize * 0.5 - (root.ringBorder.a > 0 ? d.px * 0.5 : 0)
+                            radiusY: root.ringSize * 0.5 - (root.ringBorder.a > 0 ? d.px * 0.5 : 0)
                             startAngle: 0
                             sweepAngle: 360
                         }
@@ -353,21 +360,22 @@ Basic.AbstractButton {
         }
 
         Column {
-            visible: root._hasLabelBlock
+            visible: d.hasLabelBlock
             spacing: 2
 
             Text {
-                visible: root._hasText
+                visible: d.hasText
                 text: root.text
                 color: root.invalid
                     ? Theme.dangerColor
-                    : (root._effectiveHovered || root.checked ? Theme.textColor : Theme.mutedTextColor)
+                    : (d.effectiveHovered || root.checked ? Theme.textColor : Theme.mutedTextColor)
                 font.family: Theme.fontFamily
                 font.pixelSize: root.fontSize
-                font.weight: root._hasDescription ? Font.Medium : Font.Normal
+                font.weight: d.hasDescription ? Font.Medium : Font.Normal
                 renderType: Text.QtRendering
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -376,7 +384,7 @@ Basic.AbstractButton {
             }
 
             Text {
-                visible: root._hasDescription
+                visible: d.hasDescription
                 text: root.description
                 color: Theme.placeholderTextColor
                 font.family: Theme.fontFamily

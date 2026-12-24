@@ -76,18 +76,32 @@ Item {
     }
 
     function _applyControl(item, isHoriz, hasPrev, hasNext, nextIsSep, equalW, maxW) {
-        if (item.natiruGroupSlot === "button" || item.natiruGroupSlot === "input")
-            item._inGroup = true;
+        const inGroup = item.natiruGroupSlot === "button" || item.natiruGroupSlot === "input";
+        const flatL = isHoriz && hasPrev;
+        const flatR = isHoriz && hasNext;
+        const flatT = !isHoriz && hasPrev;
+        const flatB = !isHoriz && hasNext;
+        const hideL = isHoriz && hasPrev;
+        const hideR = isHoriz && nextIsSep;
+        const hideT = !isHoriz && hasPrev;
+        const hideB = !isHoriz && nextIsSep;
+
+        if (typeof item._setGroupEdges === "function") {
+            item._setGroupEdges(inGroup, flatL, flatR, flatT, flatB, hideL, hideR, hideT, hideB);
+        } else {
+            if (inGroup)
+                item._inGroup = true;
+            item._flatLeft = flatL;
+            item._flatRight = flatR;
+            item._flatTop = flatT;
+            item._flatBottom = flatB;
+            item._hideLeftBorder = hideL;
+            item._hideRightBorder = hideR;
+            item._hideTopBorder = hideT;
+            item._hideBottomBorder = hideB;
+        }
 
         if (isHoriz) {
-            item._flatLeft = hasPrev;
-            item._flatRight = hasNext;
-            item._flatTop = false;
-            item._flatBottom = false;
-            item._hideLeftBorder = hasPrev;
-            item._hideRightBorder = nextIsSep;
-            item._hideTopBorder = false;
-            item._hideBottomBorder = false;
             item.Layout.fillHeight = true;
             if (equalW) {
                 item.Layout.fillWidth = true;
@@ -95,14 +109,6 @@ Item {
             }
             item.Layout.preferredHeight = -1;
         } else {
-            item._flatLeft = false;
-            item._flatRight = false;
-            item._flatTop = hasPrev;
-            item._flatBottom = hasNext;
-            item._hideTopBorder = hasPrev;
-            item._hideBottomBorder = nextIsSep;
-            item._hideLeftBorder = false;
-            item._hideRightBorder = false;
             item.Layout.fillWidth = true;
             item.Layout.fillHeight = false;
             item.Layout.preferredWidth = -1;

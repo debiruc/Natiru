@@ -26,62 +26,47 @@ Basic.AbstractButton {
     property bool invalid: false
     property Item triggerTarget: null
 
-    readonly property bool targetHovered: root._effectiveHovered
-    readonly property bool targetPressed: root._effectivePressed
-
-    property bool _keyboardFocus: false
-    property bool _targetHovered: false
-    property bool _targetPressed: false
+    readonly property bool targetHovered: d.effectiveHovered
+    readonly property bool targetPressed: d.effectivePressed
 
     readonly property bool interactive: root.enabled
     readonly property bool focused: root.activeFocus
-    readonly property bool _effectiveHovered: root.enabled && (root.hovered || root._targetHovered)
-    readonly property bool _effectivePressed: root.enabled && (root.pressed || root._targetPressed)
-    readonly property bool _filled: root.checked || root.indeterminate
-    // Checked wins over indeterminate so transient mixed states never flash a dash over a check
-    readonly property bool _showDash: root.indeterminate && !root.checked
-    readonly property bool _hasText: root.text.length > 0
-    readonly property bool _hasDescription: root.description.length > 0
-    readonly property bool _hasLabelBlock: root._hasText || root._hasDescription
-    readonly property bool _leadingLabel: root._hasLabelBlock && root.labelPosition === Checkbox.Leading
 
     property int boxSize: root.size === Checkbox.LG ? 20 : (root.size === Checkbox.SM ? 15 : 17)
     property real boxRadius: root.size === Checkbox.LG ? 5.5 : (root.size === Checkbox.SM ? 4 : 4.5)
     property int fontSize: root.size === Checkbox.LG ? Theme.fontSizeBase
         : (root.size === Checkbox.SM ? Theme.fontSizeSmall : Theme.fontSizeMedium)
     property int descFontSize: root.size === Checkbox.LG ? Theme.fontSizeSmall : Theme.fontSizeMicro
-    readonly property real _glyphScale: root.boxSize / 24.0
-    readonly property real _glyphStroke: root.size === Checkbox.SM ? 1.85 : 2.05
 
     property color boxFill: {
-        if (root._filled) {
+        if (d.filled) {
             if (root.invalid) {
-                if (root._effectivePressed)
+                if (d.effectivePressed)
                     return Theme.dangerPressedColor;
-                return root._effectiveHovered ? Theme.dangerHoverColor : Theme.dangerColor;
+                return d.effectiveHovered ? Theme.dangerHoverColor : Theme.dangerColor;
             }
-            if (root._effectivePressed)
+            if (d.effectivePressed)
                 return Theme.accentPressedColor;
-            return root._effectiveHovered ? Theme.accentHoverColor : Theme.accentColor;
+            return d.effectiveHovered ? Theme.accentHoverColor : Theme.accentColor;
         }
         if (Theme.isDark) {
-            if (root._effectivePressed)
+            if (d.effectivePressed)
                 return Theme.mix(Theme.surfaceColor, Theme.textColor, 0.10);
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, root._effectiveHovered ? 0.075 : 0.042);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, d.effectiveHovered ? 0.075 : 0.042);
         }
-        if (root._effectivePressed)
+        if (d.effectivePressed)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, 0.085);
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, root._effectiveHovered ? 0.058 : 0.032);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, d.effectiveHovered ? 0.058 : 0.032);
     }
 
     property color boxBorder: {
-        if (root._filled)
+        if (d.filled)
             return Theme.isDark ? Theme.topHighlight : "transparent";
         if (root.invalid)
-            return Theme.mix(Theme.surfaceColor, Theme.dangerColor, root._effectiveHovered ? 0.78 : 0.62);
-        if (root._effectivePressed)
+            return Theme.mix(Theme.surfaceColor, Theme.dangerColor, d.effectiveHovered ? 0.78 : 0.62);
+        if (d.effectivePressed)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.30 : 0.34);
-        if (root._effectiveHovered)
+        if (d.effectiveHovered)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.26 : 0.30);
         return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.16 : 0.20);
     }
@@ -109,12 +94,32 @@ Basic.AbstractButton {
 
     onActiveFocusChanged: {
         if (!activeFocus) {
-            root._keyboardFocus = false;
+            d.keyboardFocus = false;
         } else {
-            root._keyboardFocus = focusReason === Qt.TabFocusReason
+            d.keyboardFocus = focusReason === Qt.TabFocusReason
                 || focusReason === Qt.BacktabFocusReason
                 || focusReason === Qt.ShortcutFocusReason;
         }
+    }
+
+    QtObject {
+        id: d
+
+        property bool keyboardFocus: false
+        property bool targetHovered: false
+        property bool targetPressed: false
+
+        readonly property bool effectiveHovered: root.enabled && (root.hovered || d.targetHovered)
+        readonly property bool effectivePressed: root.enabled && (root.pressed || d.targetPressed)
+        readonly property bool filled: root.checked || root.indeterminate
+        // Checked wins over indeterminate so transient mixed states never flash a dash over a check
+        readonly property bool showDash: root.indeterminate && !root.checked
+        readonly property bool hasText: root.text.length > 0
+        readonly property bool hasDescription: root.description.length > 0
+        readonly property bool hasLabelBlock: d.hasText || d.hasDescription
+        readonly property bool leadingLabel: d.hasLabelBlock && root.labelPosition === Checkbox.Leading
+        readonly property real glyphScale: root.boxSize / 24.0
+        readonly property real glyphStroke: root.size === Checkbox.SM ? 1.85 : 2.05
     }
 
     HoverHandler {
@@ -141,8 +146,8 @@ Basic.AbstractButton {
         active: root.triggerTarget !== null
         onActiveChanged: {
             if (!active) {
-                root._targetHovered = false;
-                root._targetPressed = false;
+                d.targetHovered = false;
+                d.targetPressed = false;
             }
         }
         sourceComponent: Component {
@@ -152,14 +157,14 @@ Basic.AbstractButton {
                 z: -1
 
                 Binding {
-                    target: root
-                    property: "_targetHovered"
+                    target: d
+                    property: "targetHovered"
                     value: proxyHover.hovered
                 }
 
                 Binding {
-                    target: root
-                    property: "_targetPressed"
+                    target: d
+                    property: "targetPressed"
                     value: proxyArea.pressed
                 }
 
@@ -185,13 +190,13 @@ Basic.AbstractButton {
         id: contentRow
 
         spacing: Theme.spacingMedium
-        layoutDirection: root._leadingLabel ? Qt.RightToLeft : Qt.LeftToRight
+        layoutDirection: d.leadingLabel ? Qt.RightToLeft : Qt.LeftToRight
 
         // Optically aligns box with the first label line when description adds a second line
         Item {
             id: boxSlot
 
-            y: root._hasDescription
+            y: d.hasDescription
                 ? Math.max(0, Math.round((labelMetrics.height - root.boxSize) * 0.5))
                 : Math.round((contentRow.height - root.boxSize) * 0.5)
             width: root.boxSize
@@ -212,8 +217,8 @@ Basic.AbstractButton {
                 border.width: 2
                 border.color: root.invalid ? Theme.withAlpha(Theme.dangerColor, 0.55) : Theme.accentBorderColor
                 radius: root.boxRadius + 2.5
-                opacity: root._keyboardFocus ? 1.0 : 0.0
-                visible: root._keyboardFocus || opacity > 0.001
+                opacity: d.keyboardFocus ? 1.0 : 0.0
+                visible: d.keyboardFocus || opacity > 0.001
 
                 Behavior on opacity {
                     OpacityAnimator {
@@ -225,7 +230,7 @@ Basic.AbstractButton {
 
             Item {
                 anchors.fill: parent
-                scale: root._effectivePressed ? 0.92 : 1.0
+                scale: d.effectivePressed ? 0.92 : 1.0
 
                 Behavior on scale {
                     ScaleAnimator {
@@ -245,9 +250,9 @@ Basic.AbstractButton {
 
                 Item {
                     anchors.fill: parent
-                    opacity: root._filled ? 1.0 : 0.0
-                    scale: root._filled ? 1.0 : 0.65
-                    visible: root._filled || opacity > 0.001
+                    opacity: d.filled ? 1.0 : 0.0
+                    scale: d.filled ? 1.0 : 0.65
+                    visible: d.filled || opacity > 0.001
 
                     Behavior on opacity {
                         OpacityAnimator {
@@ -265,26 +270,26 @@ Basic.AbstractButton {
 
                     MicroGlyph {
                         anchors.centerIn: parent
-                        visible: !root._showDash
+                        visible: !d.showDash
                         kind: MicroGlyph.Check
                         size: root.boxSize
                         color: Theme.brightTextColor
-                        strokeWidth: root._glyphStroke
+                        strokeWidth: d.glyphStroke
                     }
 
                     Shape {
                         anchors.fill: parent
-                        visible: root._showDash
+                        visible: d.showDash
                         preferredRendererType: Shape.CurveRenderer
 
                         ShapePath {
                             strokeColor: Theme.brightTextColor
-                            strokeWidth: root._glyphStroke
+                            strokeWidth: d.glyphStroke
                             fillColor: "transparent"
                             capStyle: ShapePath.RoundCap
 
-                            PathMove { x: 6.2 * root._glyphScale; y: 12.0 * root._glyphScale }
-                            PathLine { x: 17.8 * root._glyphScale; y: 12.0 * root._glyphScale }
+                            PathMove { x: 6.2 * d.glyphScale; y: 12.0 * d.glyphScale }
+                            PathLine { x: 17.8 * d.glyphScale; y: 12.0 * d.glyphScale }
                         }
                     }
                 }
@@ -292,21 +297,22 @@ Basic.AbstractButton {
         }
 
         Column {
-            visible: root._hasLabelBlock
+            visible: d.hasLabelBlock
             spacing: 2
 
             Text {
-                visible: root._hasText
+                visible: d.hasText
                 text: root.text
                 color: root.invalid
                     ? Theme.dangerColor
-                    : (root._effectiveHovered || root._filled ? Theme.textColor : Theme.mutedTextColor)
+                    : (d.effectiveHovered || d.filled ? Theme.textColor : Theme.mutedTextColor)
                 font.family: Theme.fontFamily
                 font.pixelSize: root.fontSize
-                font.weight: root._hasDescription ? Font.Medium : Font.Normal
+                font.weight: d.hasDescription ? Font.Medium : Font.Normal
                 renderType: Text.QtRendering
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -315,7 +321,7 @@ Basic.AbstractButton {
             }
 
             Text {
-                visible: root._hasDescription
+                visible: d.hasDescription
                 text: root.description
                 color: Theme.placeholderTextColor
                 font.family: Theme.fontFamily

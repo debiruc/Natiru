@@ -15,35 +15,16 @@ Basic.AbstractButton {
 
     // Managed by the enclosing TabBar
     readonly property string natiruTabSlot: "tab"
-    property TabBar _bar: null
-    property int _tabIndex: -1
 
-    readonly property bool selected: root._bar !== null && root._tabIndex >= 0 && root._bar.currentIndex === root._tabIndex
+    readonly property bool selected: d.bar !== null && d.tabIndex >= 0 && d.bar.currentIndex === d.tabIndex
 
-    property bool _keyboardFocus: false
-
-    readonly property bool _vertical: root._bar !== null && root._bar.orientation === Qt.Vertical
-    readonly property int _barVariant: root._bar ? root._bar.variant : TabBar.Segmented
-    readonly property int _barSize: root._bar ? root._bar.size : TabBar.MD
-    readonly property bool _accentPill: root._bar !== null && root._bar._useAccentPill
-    readonly property bool _hasIcon: root.iconCode > 0 || root.iconSource.toString().length > 0
-    readonly property bool _hasText: root.text.length > 0
-    readonly property bool _hasBadge: root.badge.length > 0
-    readonly property bool _iconOnly: root._hasIcon && !root._hasText && !root._hasBadge && !root._vertical
-
-    readonly property int _cellHeight: root._bar ? root._bar._cellHeight : 28
-    readonly property int _fontSize: root._barSize === TabBar.LG ? Theme.fontSizeBase
-        : (root._barSize === TabBar.SM ? Theme.fontSizeSmall : Theme.fontSizeMedium)
-    readonly property int _iconSize: root._barSize === TabBar.LG ? 15 : (root._barSize === TabBar.SM ? 13 : 14)
-    readonly property int _hPad: root._barSize === TabBar.LG ? 14 : (root._barSize === TabBar.SM ? 9 : 11)
-    readonly property int _gap: root._barSize === TabBar.SM ? 5 : 6
-    property real hoverRadius: root._bar ? root._bar._pillRadius : Theme.radiusSmall
+    property real hoverRadius: d.bar ? d.bar._pillRadius : Theme.radiusSmall
 
     property color labelColor: {
         if (root.selected) {
-            if (root._accentPill)
+            if (d.accentPill)
                 return Theme.accentTextColor;
-            if (root._barVariant === TabBar.Segmented)
+            if (d.barVariant === TabBar.Segmented)
                 return Theme.isDark ? Theme.brightTextColor : Theme.textColor;
             return Theme.textColor;
         }
@@ -54,26 +35,31 @@ Basic.AbstractButton {
 
     property color iconColor: {
         if (root.selected)
-            return root._accentPill ? Theme.accentTextColor : Theme.textColor;
+            return d.accentPill ? Theme.accentTextColor : Theme.textColor;
         if (root.enabled && root.hovered)
             return Theme.textColor;
         return Theme.placeholderTextColor;
     }
 
     property color hoverFill: {
-        if (!root.enabled || root.selected || root._barVariant === TabBar.Line)
+        if (!root.enabled || root.selected || d.barVariant === TabBar.Line)
             return "transparent";
         return root.hovered ? Theme.fillFaint : "transparent";
+    }
+
+    function _attachBar(bar: TabBar, index: int) {
+        d.bar = bar;
+        d.tabIndex = index;
     }
 
     checkable: false
     activeFocusOnTab: root.enabled
     Accessible.role: Accessible.PageTab
     Accessible.name: root.text
-    implicitHeight: root._cellHeight
-    implicitWidth: root._iconOnly
-        ? root._cellHeight
-        : Math.max(root._cellHeight, root.implicitContentWidth + root._hPad * 2)
+    implicitHeight: d.cellHeight
+    implicitWidth: d.iconOnly
+        ? d.cellHeight
+        : Math.max(d.cellHeight, root.implicitContentWidth + d.hPad * 2)
     padding: 0
     leftInset: 0
     rightInset: 0
@@ -82,18 +68,42 @@ Basic.AbstractButton {
     opacity: root.enabled ? 1.0 : Theme.disabledOpacity
 
     onClicked: {
-        if (root._bar && root._tabIndex >= 0)
-            root._bar._activateIndex(root._tabIndex);
+        if (d.bar && d.tabIndex >= 0)
+            d.bar._activateIndex(d.tabIndex);
     }
 
     onActiveFocusChanged: {
         if (!activeFocus) {
-            root._keyboardFocus = false;
+            d.keyboardFocus = false;
         } else {
-            root._keyboardFocus = focusReason === Qt.TabFocusReason
+            d.keyboardFocus = focusReason === Qt.TabFocusReason
                 || focusReason === Qt.BacktabFocusReason
                 || focusReason === Qt.ShortcutFocusReason;
         }
+    }
+
+    QtObject {
+        id: d
+
+        property TabBar bar: null
+        property int tabIndex: -1
+        property bool keyboardFocus: false
+
+        readonly property bool vertical: d.bar !== null && d.bar.orientation === Qt.Vertical
+        readonly property int barVariant: d.bar ? d.bar.variant : TabBar.Segmented
+        readonly property int barSize: d.bar ? d.bar.size : TabBar.MD
+        readonly property bool accentPill: d.bar !== null && d.bar._useAccentPill
+        readonly property bool hasIcon: root.iconCode > 0 || root.iconSource.toString().length > 0
+        readonly property bool hasText: root.text.length > 0
+        readonly property bool hasBadge: root.badge.length > 0
+        readonly property bool iconOnly: d.hasIcon && !d.hasText && !d.hasBadge && !d.vertical
+
+        readonly property int cellHeight: d.bar ? d.bar._cellHeight : 28
+        readonly property int fontSize: d.barSize === TabBar.LG ? Theme.fontSizeBase
+            : (d.barSize === TabBar.SM ? Theme.fontSizeSmall : Theme.fontSizeMedium)
+        readonly property int iconSize: d.barSize === TabBar.LG ? 15 : (d.barSize === TabBar.SM ? 13 : 14)
+        readonly property int hPad: d.barSize === TabBar.LG ? 14 : (d.barSize === TabBar.SM ? 9 : 11)
+        readonly property int gap: d.barSize === TabBar.SM ? 5 : 6
     }
 
     HoverHandler {
@@ -116,41 +126,41 @@ Basic.AbstractButton {
     }
 
     Keys.onLeftPressed: event => {
-        if (!root._bar || root._vertical)
+        if (!d.bar || d.vertical)
             return;
-        root._bar._moveFocus(root._tabIndex, -1);
+        d.bar._moveFocus(d.tabIndex, -1);
         event.accepted = true;
     }
 
     Keys.onRightPressed: event => {
-        if (!root._bar || root._vertical)
+        if (!d.bar || d.vertical)
             return;
-        root._bar._moveFocus(root._tabIndex, 1);
+        d.bar._moveFocus(d.tabIndex, 1);
         event.accepted = true;
     }
 
     Keys.onUpPressed: event => {
-        if (!root._bar || !root._vertical)
+        if (!d.bar || !d.vertical)
             return;
-        root._bar._moveFocus(root._tabIndex, -1);
+        d.bar._moveFocus(d.tabIndex, -1);
         event.accepted = true;
     }
 
     Keys.onDownPressed: event => {
-        if (!root._bar || !root._vertical)
+        if (!d.bar || !d.vertical)
             return;
-        root._bar._moveFocus(root._tabIndex, 1);
+        d.bar._moveFocus(d.tabIndex, 1);
         event.accepted = true;
     }
 
     Keys.onPressed: event => {
-        if (!root._bar)
+        if (!d.bar)
             return;
         if (event.key === Qt.Key_Home) {
-            root._bar._focusEdge(true);
+            d.bar._focusEdge(true);
             event.accepted = true;
         } else if (event.key === Qt.Key_End) {
-            root._bar._focusEdge(false);
+            d.bar._focusEdge(false);
             event.accepted = true;
         }
     }
@@ -163,6 +173,7 @@ Basic.AbstractButton {
             color: root.hoverFill
 
             Behavior on color {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: Theme.durationFast
                     easing.type: Easing.OutCubic
@@ -178,8 +189,8 @@ Basic.AbstractButton {
             border.width: 2
             border.color: Theme.accentBorderColor
             radius: root.hoverRadius + 2
-            opacity: root._keyboardFocus ? 1.0 : 0.0
-            visible: root._keyboardFocus || opacity > 0.001
+            opacity: d.keyboardFocus ? 1.0 : 0.0
+            visible: d.keyboardFocus || opacity > 0.001
 
             Behavior on opacity {
                 OpacityAnimator {
@@ -191,36 +202,37 @@ Basic.AbstractButton {
     }
 
     contentItem: Item {
-        implicitWidth: root._vertical ? vRow.implicitWidth : hRow.implicitWidth
-        implicitHeight: root._vertical ? vRow.implicitHeight : hRow.implicitHeight
+        implicitWidth: d.vertical ? vRow.implicitWidth : hRow.implicitWidth
+        implicitHeight: d.vertical ? vRow.implicitHeight : hRow.implicitHeight
 
         Row {
             id: hRow
 
-            visible: !root._vertical
+            visible: !d.vertical
             anchors.centerIn: parent
-            spacing: root._gap
+            spacing: d.gap
 
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root._hasIcon
+                visible: d.hasIcon
                 code: root.iconCode
                 source: root.iconSource
-                size: root._iconSize
+                size: d.iconSize
                 color: root.iconColor
             }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root._hasText
+                visible: d.hasText
                 text: root.text
                 color: root.labelColor
                 font.family: Theme.fontFamily
-                font.pixelSize: root._fontSize
+                font.pixelSize: d.fontSize
                 font.weight: Font.Normal
                 renderType: Text.QtRendering
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -230,7 +242,7 @@ Basic.AbstractButton {
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root._hasBadge
+                visible: d.hasBadge
                 width: hBadgeText.implicitWidth + 10
                 height: 16
                 radius: 8
@@ -252,32 +264,33 @@ Basic.AbstractButton {
         RowLayout {
             id: vRow
 
-            visible: root._vertical
+            visible: d.vertical
             anchors.fill: parent
-            anchors.leftMargin: root._hPad
-            anchors.rightMargin: root._hPad
-            spacing: root._gap
+            anchors.leftMargin: d.hPad
+            anchors.rightMargin: d.hPad
+            spacing: d.gap
 
             Icon {
-                visible: root._hasIcon
+                visible: d.hasIcon
                 code: root.iconCode
                 source: root.iconSource
-                size: root._iconSize
+                size: d.iconSize
                 color: root.iconColor
             }
 
             Text {
                 Layout.fillWidth: true
-                visible: root._hasText
+                visible: d.hasText
                 text: root.text
                 color: root.labelColor
                 elide: Text.ElideRight
                 font.family: Theme.fontFamily
-                font.pixelSize: root._fontSize
+                font.pixelSize: d.fontSize
                 font.weight: Font.Normal
                 renderType: Text.QtRendering
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -286,7 +299,7 @@ Basic.AbstractButton {
             }
 
             Rectangle {
-                visible: root._hasBadge
+                visible: d.hasBadge
                 Layout.preferredWidth: vBadgeText.implicitWidth + 10
                 Layout.preferredHeight: 16
                 radius: 8

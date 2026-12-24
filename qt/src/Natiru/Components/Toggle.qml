@@ -25,58 +25,44 @@ Basic.AbstractButton {
     property bool loading: false
     property Item triggerTarget: null
 
-    readonly property bool targetHovered: root._effectiveHovered
-    readonly property bool targetPressed: root._effectivePressed
-
-    property bool _keyboardFocus: false
-    property bool _targetHovered: false
-    property bool _targetPressed: false
-    property real _stretchOriginX: 0
+    readonly property bool targetHovered: d.effectiveHovered
+    readonly property bool targetPressed: d.effectivePressed
 
     readonly property bool interactive: root.enabled && !root.loading
     readonly property bool focused: root.activeFocus
-    readonly property bool _effectiveHovered: root.interactive && (root.hovered || root._targetHovered)
-    readonly property bool _effectivePressed: root.interactive && (root.pressed || root._targetPressed)
-    readonly property bool _hasLabel: root.text.length > 0
-    readonly property bool _leadingLabel: root._hasLabel && root.labelPosition === Toggle.Leading
 
     property int trackWidth: root.size === Toggle.LG ? 44 : (root.size === Toggle.SM ? 30 : 36)
     property int trackHeight: root.size === Toggle.LG ? 24 : (root.size === Toggle.SM ? 17 : 20)
-    readonly property int _inset: 2
-    readonly property int _knobBase: root.trackHeight - root._inset * 2
-    readonly property real _knobTargetX: root.checked ? root.trackWidth - root._knobBase - root._inset : root._inset
-    readonly property real _knobStretchScale: root.size === Toggle.LG ? 1.18 : 1.15
     property int iconSize: root.size === Toggle.LG ? 12 : (root.size === Toggle.SM ? 9 : 10)
     property int fontSize: root.size === Toggle.LG ? Theme.fontSizeBase
         : (root.size === Toggle.SM ? Theme.fontSizeSmall : Theme.fontSizeMedium)
-    readonly property int _activeIconCode: root.checked ? root.checkedIconCode : root.uncheckedIconCode
 
     property color trackFill: {
         if (root.checked) {
-            if (root._effectivePressed)
+            if (d.effectivePressed)
                 return Theme.accentPressedColor;
-            return root._effectiveHovered ? Theme.accentHoverColor : Theme.accentColor;
+            return d.effectiveHovered ? Theme.accentHoverColor : Theme.accentColor;
         }
         if (Theme.isDark) {
-            if (root._effectivePressed)
+            if (d.effectivePressed)
                 return Theme.withAlpha(Theme.overlayTint, 0.16);
-            return root._effectiveHovered ? Theme.withAlpha(Theme.overlayTint, 0.13) : Theme.fillPressed;
+            return d.effectiveHovered ? Theme.withAlpha(Theme.overlayTint, 0.13) : Theme.fillPressed;
         }
-        if (root._effectivePressed)
+        if (d.effectivePressed)
             return Theme.withAlpha(Theme.overlayTint, 0.22);
-        return root._effectiveHovered ? Theme.withAlpha(Theme.overlayTint, 0.18) : Theme.withAlpha(Theme.overlayTint, 0.14);
+        return d.effectiveHovered ? Theme.withAlpha(Theme.overlayTint, 0.18) : Theme.withAlpha(Theme.overlayTint, 0.14);
     }
 
     property color trackBorder: {
         if (root.checked)
             return Theme.isDark ? Theme.topHighlight : "transparent";
-        return root._effectiveHovered || root._effectivePressed ? Theme.hairlineStrong : Theme.hairline;
+        return d.effectiveHovered || d.effectivePressed ? Theme.hairlineStrong : Theme.hairline;
     }
 
     property color knobFill: {
         if (root.checked || !Theme.isDark)
             return Theme.brightTextColor;
-        return root._effectiveHovered || root._effectivePressed ? Theme.textColor : Theme.mutedTextColor;
+        return d.effectiveHovered || d.effectivePressed ? Theme.textColor : Theme.mutedTextColor;
     }
 
     property color glyphColor: root.checked
@@ -95,18 +81,38 @@ Basic.AbstractButton {
     bottomInset: 0
     opacity: !root.enabled ? Theme.disabledOpacity : (root.loading ? 0.88 : 1.0)
 
-    on_EffectivePressedChanged: {
-        if (root._effectivePressed)
-            root._stretchOriginX = root.checked ? root._knobBase : 0;
-    }
-
     onActiveFocusChanged: {
         if (!activeFocus) {
-            root._keyboardFocus = false;
+            d.keyboardFocus = false;
         } else {
-            root._keyboardFocus = focusReason === Qt.TabFocusReason
+            d.keyboardFocus = focusReason === Qt.TabFocusReason
                 || focusReason === Qt.BacktabFocusReason
                 || focusReason === Qt.ShortcutFocusReason;
+        }
+    }
+
+    QtObject {
+        id: d
+
+        property bool keyboardFocus: false
+        property bool targetHovered: false
+        property bool targetPressed: false
+        property real stretchOriginX: 0
+
+        readonly property bool effectiveHovered: root.interactive && (root.hovered || d.targetHovered)
+        readonly property bool effectivePressed: root.interactive && (root.pressed || d.targetPressed)
+        readonly property bool hasLabel: root.text.length > 0
+        readonly property bool leadingLabel: d.hasLabel && root.labelPosition === Toggle.Leading
+
+        readonly property int inset: 2
+        readonly property int knobBase: root.trackHeight - d.inset * 2
+        readonly property real knobTargetX: root.checked ? root.trackWidth - d.knobBase - d.inset : d.inset
+        readonly property real knobStretchScale: root.size === Toggle.LG ? 1.18 : 1.15
+        readonly property int activeIconCode: root.checked ? root.checkedIconCode : root.uncheckedIconCode
+
+        onEffectivePressedChanged: {
+            if (d.effectivePressed)
+                d.stretchOriginX = root.checked ? d.knobBase : 0;
         }
     }
 
@@ -148,8 +154,8 @@ Basic.AbstractButton {
         active: root.triggerTarget !== null
         onActiveChanged: {
             if (!active) {
-                root._targetHovered = false;
-                root._targetPressed = false;
+                d.targetHovered = false;
+                d.targetPressed = false;
             }
         }
         sourceComponent: Component {
@@ -159,14 +165,14 @@ Basic.AbstractButton {
                 z: -1
 
                 Binding {
-                    target: root
-                    property: "_targetHovered"
+                    target: d
+                    property: "targetHovered"
                     value: proxyHover.hovered
                 }
 
                 Binding {
-                    target: root
-                    property: "_targetPressed"
+                    target: d
+                    property: "targetPressed"
                     value: proxyArea.pressed
                 }
 
@@ -192,7 +198,7 @@ Basic.AbstractButton {
         id: contentRow
 
         spacing: Theme.spacingMedium
-        layoutDirection: root._leadingLabel ? Qt.RightToLeft : Qt.LeftToRight
+        layoutDirection: d.leadingLabel ? Qt.RightToLeft : Qt.LeftToRight
 
         Item {
             id: trackFrame
@@ -209,8 +215,8 @@ Basic.AbstractButton {
                 border.width: 2
                 border.color: Theme.accentBorderColor
                 radius: height * 0.5
-                opacity: root._keyboardFocus ? 1.0 : 0.0
-                visible: root._keyboardFocus || opacity > 0.001
+                opacity: d.keyboardFocus ? 1.0 : 0.0
+                visible: d.keyboardFocus || opacity > 0.001
 
                 Behavior on opacity {
                     OpacityAnimator {
@@ -227,6 +233,7 @@ Basic.AbstractButton {
                 radius: height * 0.5
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -244,6 +251,7 @@ Basic.AbstractButton {
                 radius: height * 0.5
 
                 Behavior on border.color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic
@@ -255,9 +263,9 @@ Basic.AbstractButton {
                 id: knob
 
                 anchors.verticalCenter: parent.verticalCenter
-                x: root._knobTargetX
-                width: root._knobBase
-                height: root._knobBase
+                x: d.knobTargetX
+                width: d.knobBase
+                height: d.knobBase
 
                 Behavior on x {
                     XAnimator {
@@ -269,9 +277,9 @@ Basic.AbstractButton {
                 Item {
                     anchors.fill: parent
                     transform: Scale {
-                        origin.x: root._stretchOriginX
+                        origin.x: d.stretchOriginX
                         origin.y: knob.height * 0.5
-                        xScale: root._effectivePressed ? root._knobStretchScale : 1.0
+                        xScale: d.effectivePressed ? d.knobStretchScale : 1.0
 
                         Behavior on xScale {
                             NumberAnimation {
@@ -288,6 +296,7 @@ Basic.AbstractButton {
                         color: root.knobFill
 
                         Behavior on color {
+                            enabled: !Theme.paletteTransitioning
                             ColorAnimation {
                                 duration: Theme.durationFast
                                 easing.type: Easing.OutCubic
@@ -310,11 +319,11 @@ Basic.AbstractButton {
                     anchors.centerIn: parent
                     active: root.loading
                     visible: active
-                    width: Math.max(8, root._knobBase - 4)
+                    width: Math.max(8, d.knobBase - 4)
                     height: width
                     sourceComponent: Component {
                         SpinnerArc {
-                            size: Math.max(8, root._knobBase - 4)
+                            size: Math.max(8, d.knobBase - 4)
                             strokeWidth: 1.5
                             color: root.glyphColor
                         }
@@ -323,8 +332,8 @@ Basic.AbstractButton {
 
                 Icon {
                     anchors.centerIn: parent
-                    visible: !root.loading && root._activeIconCode > 0
-                    code: root._activeIconCode
+                    visible: !root.loading && d.activeIconCode > 0
+                    code: d.activeIconCode
                     size: root.iconSize
                     color: root.glyphColor
                 }
@@ -333,14 +342,15 @@ Basic.AbstractButton {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            visible: root._hasLabel
+            visible: d.hasLabel
             text: root.text
-            color: root._effectiveHovered ? Theme.textColor : Theme.mutedTextColor
+            color: d.effectiveHovered ? Theme.textColor : Theme.mutedTextColor
             font.family: Theme.fontFamily
             font.pixelSize: root.fontSize
             renderType: Text.QtRendering
 
             Behavior on color {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: Theme.durationFast
                     easing.type: Easing.OutCubic

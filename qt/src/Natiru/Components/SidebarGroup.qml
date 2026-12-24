@@ -61,7 +61,7 @@ Item {
                 continue;
             if (kid instanceof SidebarItem) {
                 itemCount += 1;
-                if ((kid as SidebarItem)._filterMatched)
+                if ((kid as SidebarItem)._isFilterMatched())
                     anyMatched = true;
             } else if (kid instanceof SidebarGroup) {
                 const nested = kid as SidebarGroup;
@@ -144,6 +144,7 @@ Item {
                 color: root.collapsible && (labelHover.hovered || labelButton.activeFocus) ? Theme.fillFaint : "transparent"
 
                 Behavior on color {
+                    enabled: !Theme.paletteTransitioning
                     ColorAnimation {
                         duration: Theme.durationFast
                         easing.type: Easing.OutCubic

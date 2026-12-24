@@ -12,9 +12,7 @@ import Natiru.Core
 Basic.AbstractButton {
     id: root
 
-    property bool _sidebarItem: true
-    property Sidebar _sidebar: null
-    property Sidebar sidebar: root._sidebar
+    property Sidebar sidebar: null
 
     property var value: undefined
     property string description: ""
@@ -43,67 +41,78 @@ Basic.AbstractButton {
     property int depth: 0
     property string tooltipText: root.text
 
-    readonly property bool collapsed: root._sidebar ? root._sidebar.effectivelyCollapsed : false
-    readonly property bool isIconRail: root._sidebar ? root._sidebar.isIconRail : false
-    readonly property bool selected: root.value !== undefined && root._sidebar !== null
-        && root._sidebar.currentValue === root.value
+    readonly property bool collapsed: root.sidebar ? root.sidebar.effectivelyCollapsed : false
+    readonly property bool isIconRail: root.sidebar ? root.sidebar.isIconRail : false
+    readonly property bool selected: root.value !== undefined && root.sidebar !== null
+        && root.sidebar.currentValue === root.value
     readonly property bool focused: root.activeFocus
-    readonly property bool hasChildren: root._subItems.length > 0
+    readonly property bool hasChildren: d.subItems.length > 0
 
-    property var _subItems: []
-    property bool _filterActive: false
-    property bool _filterMatched: true
-    property bool _filteredOut: false
-    property bool _childMatched: false
-    property bool _actionHovered: false
+    component PrivateState : QtObject {
+        id: priv
 
-    readonly property bool _hasIcon: root.iconCode > 0 || root.iconSource.toString().length > 0
-    readonly property bool _hasText: root.text.length > 0
-    readonly property bool _hasDescription: root.description.length > 0
-    readonly property bool _hasBadge: root.badge.length > 0
-    readonly property bool _effectiveExpanded: root.expanded || (root._filterActive && root._childMatched)
-    readonly property bool _showActions: !root.isIconRail
-        && (root.hovered || root.pressed || root.visualFocus || root._actionHovered)
-    readonly property real _railProgress: root._sidebar ? root._sidebar.iconRailProgress : 0.0
-    readonly property real _railContentOpacity: root._sidebar ? root._sidebar.railContentOpacity : 1.0
-    readonly property real _expandedItemWidth: root._sidebar
-        ? Math.max(0, root._sidebar.expandedContentWidth - Theme.spacingSmall * 2) : root.width
-    readonly property real _gap: 8
-    readonly property real _hPad: 10
-    readonly property real _guideLineLeft: root._hPad + Math.round(root.iconSize * 0.5)
-    readonly property real _indent: root.depth > 0 ? (root._guideLineLeft + 8) : 0
-    readonly property real _collapsedIconX: {
-        const railInner = Math.max(0, (root._sidebar ? root._sidebar.collapsedWidth : 52) - Theme.spacingSmall * 2);
-        return Math.floor((railInner - root.iconSize) * 0.5);
+        property var subItems: []
+        property bool filterActive: false
+        property bool filterMatched: true
+        property bool filteredOut: false
+        property bool childMatched: false
+        property bool actionHovered: false
+
+        readonly property bool hasIcon: root.iconCode > 0 || root.iconSource.toString().length > 0
+        readonly property bool hasText: root.text.length > 0
+        readonly property bool hasDescription: root.description.length > 0
+        readonly property bool hasBadge: root.badge.length > 0
+        readonly property bool effectiveExpanded: root.expanded || (priv.filterActive && priv.childMatched)
+        readonly property bool showActions: !root.isIconRail
+            && (root.hovered || root.pressed || root.visualFocus || priv.actionHovered)
+        readonly property real railProgress: root.sidebar ? root.sidebar.iconRailProgress : 0.0
+        readonly property real railContentOpacity: root.sidebar ? root.sidebar.railContentOpacity : 1.0
+        readonly property real expandedItemWidth: root.sidebar
+            ? Math.max(0, root.sidebar.expandedContentWidth - Theme.spacingSmall * 2) : root.width
+        readonly property real gap: 8
+        readonly property real hPad: 10
+        readonly property real guideLineLeft: priv.hPad + Math.round(root.iconSize * 0.5)
+        readonly property real indent: root.depth > 0 ? (priv.guideLineLeft + 8) : 0
+        readonly property real collapsedIconX: {
+            const railInner = Math.max(0, (root.sidebar ? root.sidebar.collapsedWidth : 52) - Theme.spacingSmall * 2);
+            return Math.floor((railInner - root.iconSize) * 0.5);
+        }
+        readonly property real tailLeft: priv.hasIcon
+            ? (priv.hPad + priv.indent + root.iconSize + priv.gap) : (priv.hPad + priv.indent)
+        readonly property real expandedRowHeight: priv.hasDescription
+            ? Math.max(root.itemHeight, 46) : root.itemHeight
+        readonly property real rowHeight: priv.expandedRowHeight
+            + (root.itemHeight - priv.expandedRowHeight) * priv.railProgress
+
+        readonly property color currentFill: {
+            if (!root.enabled)
+                return "transparent";
+            if (root.selected)
+                return root.activeFill;
+            if (root.pressed && root.value === undefined)
+                return root.pressedFill;
+            if (root.hovered)
+                return root.hoverFill;
+            return root.fillColor;
+        }
+        readonly property color labelColor: root.selected ? root.activeTextColor
+            : (root.enabled ? root.textColor : Theme.faintTextColor)
+        readonly property color iconTint: root.selected ? root.activeIconColor
+            : (root.hovered && root.enabled ? Theme.textColor : root.iconColor)
     }
-    readonly property real _tailLeft: root._hasIcon
-        ? (root._hPad + root._indent + root.iconSize + root._gap) : (root._hPad + root._indent)
-    readonly property real _expandedRowHeight: root._hasDescription
-        ? Math.max(root.itemHeight, 46) : root.itemHeight
-    readonly property real _rowHeight: root._expandedRowHeight
-        + (root.itemHeight - root._expandedRowHeight) * root._railProgress
 
-    readonly property color _currentFill: {
-        if (!root.enabled)
-            return "transparent";
-        if (root.selected)
-            return root.activeFill;
-        if (root.pressed && root.value === undefined)
-            return root.pressedFill;
-        if (root.hovered)
-            return root.hoverFill;
-        return root.fillColor;
+    // Hosted in a named property so SidebarItem's default property alias never captures it as a sub-item
+    readonly property PrivateState _d: PrivateState { id: d }
+
+    function _isFilterMatched(): bool {
+        return d.filterMatched;
     }
-    readonly property color _labelColor: root.selected ? root.activeTextColor
-        : (root.enabled ? root.textColor : Theme.faintTextColor)
-    readonly property color _iconTint: root.selected ? root.activeIconColor
-        : (root.hovered && root.enabled ? Theme.textColor : root.iconColor)
 
     function isShown(): bool {
-        if (!root.visible || root._filteredOut)
+        if (!root.visible || d.filteredOut)
             return false;
         let cur = root.parent;
-        while (cur && cur !== root._sidebar) {
+        while (cur && cur !== root.sidebar) {
             if (!cur.visible || cur.height <= 0.5)
                 return false;
             cur = cur.parent;
@@ -134,31 +143,31 @@ Basic.AbstractButton {
     }
 
     function _applyFilter(query: string, active: bool) {
-        root._filterActive = active;
+        d.filterActive = active;
         if (!active) {
-            root._filterMatched = true;
-            root._filteredOut = false;
-            root._childMatched = false;
-            for (let i = 0; i < root._subItems.length; ++i) {
-                const child = root._subItems[i] as SidebarItem;
+            d.filterMatched = true;
+            d.filteredOut = false;
+            d.childMatched = false;
+            for (let i = 0; i < d.subItems.length; ++i) {
+                const child = d.subItems[i] as SidebarItem;
                 if (child)
                     child._applyFilter("", false);
             }
             return;
         }
-        const own = root._sidebar ? root._sidebar._matchesItem(root, query) : root._matches(query.toLowerCase());
+        const own = root.sidebar ? root.sidebar._matchesItem(root, query) : root._matches(query.toLowerCase());
         let anyChild = false;
-        for (let i = 0; i < root._subItems.length; ++i) {
-            const child = root._subItems[i] as SidebarItem;
+        for (let i = 0; i < d.subItems.length; ++i) {
+            const child = d.subItems[i] as SidebarItem;
             if (!child)
                 continue;
             child._applyFilter(query, true);
-            if (child._filterMatched)
+            if (child._isFilterMatched())
                 anyChild = true;
         }
-        root._childMatched = anyChild;
-        root._filterMatched = own || anyChild;
-        root._filteredOut = !root._filterMatched;
+        d.childMatched = anyChild;
+        d.filterMatched = own || anyChild;
+        d.filteredOut = !d.filterMatched;
     }
 
     function _handleClick() {
@@ -171,13 +180,13 @@ Basic.AbstractButton {
             root.expanded = !root.expanded;
             return;
         }
-        if (root._sidebar)
-            root._sidebar._activateFromItem(root);
+        if (root.sidebar)
+            root.sidebar._activateFromItem(root);
     }
 
     function activateItem() {
-        if (root._sidebar)
-            root._sidebar._activateFromItem(root);
+        if (root.sidebar)
+            root.sidebar._activateFromItem(root);
         else
             root.clicked();
     }
@@ -190,7 +199,7 @@ Basic.AbstractButton {
             if (child instanceof T.AbstractButton && (child as T.AbstractButton).hovered)
                 any = true;
         }
-        root._actionHovered = any;
+        d.actionHovered = any;
     }
 
     function _connectActions() {
@@ -215,7 +224,7 @@ Basic.AbstractButton {
             const kid = kids[i];
             if (kid instanceof SidebarItem) {
                 const sub = kid as SidebarItem;
-                sub._sidebar = root._sidebar;
+                sub.sidebar = root.sidebar;
                 sub.depth = root.depth + 1;
                 sub.width = Qt.binding(function() {
                     return subColumn.width;
@@ -227,14 +236,14 @@ Basic.AbstractButton {
                 });
             }
         }
-        root._subItems = list;
-        if (root._filterActive && root._sidebar)
-            root._applyFilter(root._sidebar.filterText.trim(), root._sidebar.filtering);
-        if (root._sidebar)
-            root._sidebar._scheduleRefresh();
+        d.subItems = list;
+        if (d.filterActive && root.sidebar)
+            root._applyFilter(root.sidebar.filterText.trim(), root.sidebar.filtering);
+        if (root.sidebar)
+            root.sidebar._scheduleRefresh();
     }
 
-    visible: !root._filteredOut
+    visible: !d.filteredOut
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: root.text
@@ -248,16 +257,16 @@ Basic.AbstractButton {
     topInset: 0
     bottomInset: 0
     implicitWidth: parent ? parent.width : 200
-    implicitHeight: root._rowHeight + subClip.height
-    height: root._rowHeight + subClip.height
+    implicitHeight: d.rowHeight + subClip.height
+    height: d.rowHeight + subClip.height
     opacity: root.enabled ? 1.0 : Theme.disabledOpacity
 
     onClicked: root._handleClick()
-    on_SidebarChanged: {
-        for (let i = 0; i < root._subItems.length; ++i) {
-            const child = root._subItems[i] as SidebarItem;
+    onSidebarChanged: {
+        for (let i = 0; i < d.subItems.length; ++i) {
+            const child = d.subItems[i] as SidebarItem;
             if (child)
-                child._sidebar = root._sidebar;
+                child.sidebar = root.sidebar;
         }
     }
 
@@ -274,21 +283,21 @@ Basic.AbstractButton {
         event.accepted = true;
     }
     Keys.onUpPressed: event => {
-        if (root._sidebar && root._sidebar._navigateFocus(root, -1))
+        if (root.sidebar && root.sidebar._navigateFocus(root, -1))
             event.accepted = true;
     }
     Keys.onDownPressed: event => {
-        if (root._sidebar && root._sidebar._navigateFocus(root, 1))
+        if (root.sidebar && root.sidebar._navigateFocus(root, 1))
             event.accepted = true;
     }
     Keys.onLeftPressed: event => {
-        if (root.hasChildren && root._effectiveExpanded) {
+        if (root.hasChildren && d.effectiveExpanded) {
             root.expanded = false;
             event.accepted = true;
         }
     }
     Keys.onRightPressed: event => {
-        if (root.hasChildren && !root._effectiveExpanded) {
+        if (root.hasChildren && !d.effectiveExpanded) {
             root.expanded = true;
             event.accepted = true;
         }
@@ -303,15 +312,16 @@ Basic.AbstractButton {
         Rectangle {
             id: itemBg
 
-            x: root._indent
+            x: d.indent
             y: 0
-            width: parent.width - root._indent
-            height: root._rowHeight
+            width: parent.width - d.indent
+            height: d.rowHeight
             antialiasing: true
             radius: root.radius
-            color: root._currentFill
+            color: d.currentFill
 
             Behavior on color {
+                enabled: !Theme.paletteTransitioning
                 ColorAnimation {
                     duration: Theme.durationFast
                     easing.type: Easing.OutCubic
@@ -322,10 +332,10 @@ Basic.AbstractButton {
         Rectangle {
             id: focusRing
 
-            x: root._indent - 2
+            x: d.indent - 2
             y: -2
-            width: parent.width - root._indent + 4
-            height: root._rowHeight + 4
+            width: parent.width - d.indent + 4
+            height: d.rowHeight + 4
             antialiasing: true
             color: "transparent"
             border.width: 2
@@ -350,46 +360,46 @@ Basic.AbstractButton {
             x: 0
             y: 0
             width: parent.width
-            height: root._rowHeight
+            height: d.rowHeight
             clip: true
 
             // Anchor icon to the left rail column so default 52px collapse keeps zero horizontal shift
             Icon {
                 id: itemIcon
 
-                visible: root._hasIcon
-                x: (root._hPad + root._indent) * (1.0 - root._railProgress)
-                    + root._collapsedIconX * root._railProgress
+                visible: d.hasIcon
+                x: (d.hPad + d.indent) * (1.0 - d.railProgress)
+                    + d.collapsedIconX * d.railProgress
                 anchors.verticalCenter: parent.verticalCenter
                 code: root.iconCode
                 source: root.iconSource
                 size: root.iconSize
-                color: root._iconTint
+                color: d.iconTint
             }
 
             // Hold expanded tail width while fading so labels and badges never squash to ellipses mid-collapse
             RowLayout {
                 id: rowTail
 
-                x: root._tailLeft
+                x: d.tailLeft
                 y: 0
-                width: Math.max(0, Math.max(rowTop.width, root._expandedItemWidth) - root._tailLeft - root._hPad)
+                width: Math.max(0, Math.max(rowTop.width, d.expandedItemWidth) - d.tailLeft - d.hPad)
                 height: rowTop.height
-                spacing: root._gap
-                opacity: root._railContentOpacity
+                spacing: d.gap
+                opacity: d.railContentOpacity
                 visible: opacity > 0.001
 
                 Column {
-                    visible: root._hasText || root._hasDescription
+                    visible: d.hasText || d.hasDescription
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
                     spacing: 1
 
                     Text {
                         width: parent.width
-                        visible: root._hasText
+                        visible: d.hasText
                         text: root.text
-                        color: root._labelColor
+                        color: d.labelColor
                         elide: Text.ElideRight
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeMedium
@@ -397,6 +407,7 @@ Basic.AbstractButton {
                         renderType: Text.QtRendering
 
                         Behavior on color {
+                            enabled: !Theme.paletteTransitioning
                             ColorAnimation {
                                 duration: Theme.durationFast
                                 easing.type: Easing.OutCubic
@@ -406,7 +417,7 @@ Basic.AbstractButton {
 
                     Text {
                         width: parent.width
-                        visible: root._hasDescription
+                        visible: d.hasDescription
                         text: root.description
                         color: Theme.faintTextColor
                         elide: Text.ElideRight
@@ -417,7 +428,7 @@ Basic.AbstractButton {
                 }
 
                 Badge {
-                    visible: root._hasBadge
+                    visible: d.hasBadge
                     Layout.alignment: Qt.AlignVCenter
                     text: root.badge
                     tone: root.badgeTone
@@ -427,16 +438,16 @@ Basic.AbstractButton {
                 Row {
                     id: actionSlot
 
-                    visible: actionSlot.children.length > 0 && root._showActions
+                    visible: actionSlot.children.length > 0 && d.showActions
                     Layout.alignment: Qt.AlignVCenter
                     spacing: 2
-                    opacity: root._showActions ? 1.0 : 0.0
-                    enabled: root._showActions
+                    opacity: d.showActions ? 1.0 : 0.0
+                    enabled: d.showActions
 
                     onChildrenChanged: Qt.callLater(function() {
                         root._connectActions();
-                        if (root._sidebar)
-                            root._sidebar._scheduleRefresh();
+                        if (root.sidebar)
+                            root.sidebar._scheduleRefresh();
                     })
 
                     Behavior on opacity {
@@ -454,8 +465,8 @@ Basic.AbstractButton {
                     Layout.alignment: Qt.AlignVCenter
                     kind: MicroGlyph.ChevronRight
                     size: 12
-                    color: root._iconTint
-                    rotation: root._effectiveExpanded ? 90 : 0
+                    color: d.iconTint
+                    rotation: d.effectiveExpanded ? 90 : 0
 
                     Behavior on rotation {
                         NumberAnimation {
@@ -480,7 +491,7 @@ Basic.AbstractButton {
     Item {
         id: subClip
 
-        property real _toggleHeight: (root.hasChildren && root._effectiveExpanded)
+        property real _toggleHeight: (root.hasChildren && d.effectiveExpanded)
             ? subColumn.implicitHeight + 2 : 0
 
         Behavior on _toggleHeight {
@@ -491,18 +502,18 @@ Basic.AbstractButton {
         }
 
         x: 0
-        y: root._rowHeight
+        y: d.rowHeight
         width: parent ? parent.width : 0
-        height: _toggleHeight * (1.0 - root._railProgress)
+        height: _toggleHeight * (1.0 - d.railProgress)
         clip: true
-        opacity: root._railContentOpacity
+        opacity: d.railContentOpacity
         visible: root.hasChildren && height > 0.5 && opacity > 0.001
 
         Rectangle {
             id: guideLine
 
             anchors.left: parent.left
-            anchors.leftMargin: root._guideLineLeft
+            anchors.leftMargin: d.guideLineLeft
             y: 2
             width: Theme.hairlineWidth
             height: Math.max(0, parent.height - 4)
@@ -514,7 +525,7 @@ Basic.AbstractButton {
 
             x: 0
             y: 2
-            width: Math.max(parent.width, root._expandedItemWidth)
+            width: Math.max(parent.width, d.expandedItemWidth)
             spacing: 2
 
             onChildrenChanged: Qt.callLater(root._syncSubItems)
@@ -536,7 +547,7 @@ Basic.AbstractButton {
             spacing: 2
 
             Repeater {
-                model: root._subItems
+                model: d.subItems
 
                 delegate: Basic.AbstractButton {
                     id: railRow
@@ -550,7 +561,7 @@ Basic.AbstractButton {
                     rightInset: 0
                     topInset: 0
                     bottomInset: 0
-                    visible: !railRow.modelData._filteredOut
+                    visible: !railRow.modelData._d.filteredOut
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: railRow.modelData.text
