@@ -126,6 +126,7 @@ FocusScope {
     property real _popupX: 0
     property real _popupY: 0
     property bool _popupHeldFocus: false
+    property bool _keyboardFocus: false
     property bool _popupOpen: false
     property real _popupSlide: 0
     property bool _suppressNextToggle: false
@@ -256,8 +257,8 @@ FocusScope {
 
     readonly property bool _hasDisplayResults: root._flatEntries.length > 0
 
-    /* Row role snapshot feeding the default entry row and custom optionDelegate instances; option rows carry
-     * precomputed labels/icons/selection state so Repeater exposes them as plain named roles */
+    /* Row role snapshot feeding the default entry row and custom optionDelegate instances; dynamic
+     * hover/selection state lives on EntryRow so pointer moves never rebuild the Repeater */
     readonly property var _rowModels: {
         const list = root._flatEntries;
         const out = [];
@@ -282,13 +283,7 @@ FocusScope {
                 iconCode: iconCode,
                 iconSource: iconSource,
                 hasIcon: iconCode > 0 || iconSource.length > 0,
-                disabled: isOption
-                    && (root._disabledOf(entry) || root._isRowLimitBlocked(entry, row.modelIndex)),
-                selected: isOption
-                    && (root.multiple
-                        ? root._isValueSelected(root._valueOf(entry, row.modelIndex))
-                        : (row.modelIndex === root._effectiveIndex)),
-                highlighted: !isOption ? false : (i === root._highlightedRow && !(root._disabledOf(entry) || root._isRowLimitBlocked(entry, row.modelIndex))),
+                entryDisabled: isOption && root._disabledOf(entry),
                 multiple: root.multiple,
                 modelIndex: row.modelIndex,
                 entry: entry
@@ -313,16 +308,19 @@ FocusScope {
         required property int iconCode
         required property string iconSource
         required property bool hasIcon
-        required property bool disabled
-        required property bool selected
-        required property bool highlighted
+        required property bool entryDisabled
         required property bool multiple
         required property int modelIndex
         required property var entry
 
-        readonly property bool itemDisabled: entryRow.disabled
-        readonly property bool itemSelected: entryRow.selected
-        readonly property bool itemHighlighted: entryRow.highlighted
+        readonly property bool itemDisabled: entryRow.isOption
+            && (entryRow.entryDisabled || root._isRowLimitBlocked(entryRow.entry, entryRow.modelIndex))
+        readonly property bool itemSelected: entryRow.isOption
+            && (root.multiple
+                ? root._isValueSelected(root._valueOf(entryRow.entry, entryRow.modelIndex))
+                : (entryRow.modelIndex === root._effectiveIndex))
+        readonly property bool itemHighlighted: !entryRow.isGroup && !entryRow.itemDisabled
+            && entryRow.index === root._highlightedRow
         readonly property bool hasItemIcon: entryRow.hasIcon
         readonly property string itemLabel: entryRow.label
         readonly property string itemDesc: entryRow.desc
@@ -361,9 +359,9 @@ FocusScope {
             property int iconCode: entryRow.iconCode
             property string iconSource: entryRow.iconSource
             property bool hasIcon: entryRow.hasIcon
-            property bool disabled: entryRow.disabled
-            property bool selected: entryRow.selected
-            property bool highlighted: entryRow.highlighted
+            property bool disabled: entryRow.itemDisabled
+            property bool selected: entryRow.itemSelected
+            property bool highlighted: entryRow.itemHighlighted
             property bool multiple: entryRow.multiple
             property int modelIndex: entryRow.modelIndex
         }
@@ -405,7 +403,7 @@ FocusScope {
             anchors.topMargin: (entryRow.isCreate && entryRow.hasPrev) ? 6 : 0
             antialiasing: true
             radius: Theme.radiusSmall
-            color: entryRow.itemHighlighted ? Theme.fillHover : "transparent"
+            color: entryRow.itemHighlighted ? Theme.fillHover : Theme.withAlpha(Theme.textColor, 0)
 
             Behavior on color {
                 enabled: !Theme.paletteTransitioning
@@ -793,7 +791,8 @@ FocusScope {
             root.created(createdText);
             if (root.closeOnSelect) {
                 root.close();
-                trigger.forceActiveFocus(Qt.MouseFocusReason);
+                if (root._keyboardFocus)
+                    trigger.forceActiveFocus(Qt.TabFocusReason);
             }
             return;
         }
@@ -803,7 +802,8 @@ FocusScope {
             root.toggleValue(val);
             if (root.closeOnSelect) {
                 root.close();
-                trigger.forceActiveFocus(Qt.MouseFocusReason);
+                if (root._keyboardFocus)
+                    trigger.forceActiveFocus(Qt.TabFocusReason);
             }
             return;
         }
@@ -815,7 +815,8 @@ FocusScope {
         }
         if (root.closeOnSelect) {
             root.close();
-            trigger.forceActiveFocus(Qt.MouseFocusReason);
+            if (root._keyboardFocus)
+                trigger.forceActiveFocus(Qt.TabFocusReason);
         }
         root.selected(val, mIdx);
     }
@@ -912,7 +913,7 @@ FocusScope {
         }
     }
 
-    readonly property bool focused: trigger.activeFocus || root.popupOpen
+    readonly property bool focused: root._keyboardFocus || root.popupOpen
     readonly property bool hovered: triggerHover.hovered && root.enabled
     readonly property bool interactive: root.enabled
     readonly property int _activeIconCode: {
@@ -1029,6 +1030,11 @@ FocusScope {
         focus: true
         activeFocusOnTab: root.enabled
 
+        onActiveFocusChanged: {
+            if (!activeFocus)
+                root._keyboardFocus = false;
+        }
+
         HoverHandler {
             id: triggerHover
 
@@ -1074,6 +1080,10 @@ FocusScope {
         Keys.onPressed: event => {
             if (!root.enabled)
                 return;
+            if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                root._keyboardFocus = true;
+                return;
+            }
             if (event.text.length === 1 && event.text >= " "
                     && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
                 searchField.text = event.text;
@@ -1098,6 +1108,7 @@ FocusScope {
             enabled: root.enabled
             cursorShape: visible ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: {
+                root._keyboardFocus = false;
                 trigger.forceActiveFocus(Qt.MouseFocusReason);
                 root.toggle();
             }
@@ -1339,9 +1350,11 @@ FocusScope {
             root._popupSlide = 0;
             if (root.clearSearchOnClose && searchField.text.length > 0)
                 searchField.text = "";
-            if (root._popupHeldFocus) {
+            if (root._popupHeldFocus && root._keyboardFocus) {
                 root._popupHeldFocus = false;
                 trigger.forceActiveFocus(Qt.PopupFocusReason);
+            } else {
+                root._popupHeldFocus = false;
             }
         }
 
