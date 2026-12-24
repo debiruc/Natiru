@@ -65,6 +65,7 @@ Window {
     // Page content...
 
     N.ToastHost {
+        anchors.fill: parent
         position: N.ToastHost.BottomRight
     }
 }
