@@ -28,6 +28,7 @@ Window {
         { id: "sliderdate", title: qsTr("Slider & Date"), icon: Lucide.CalendarRange, file: "SliderDateDemo.qml", group: "forms" },
         { id: "tabs", title: qsTr("Tabs"), icon: Lucide.PanelTop, file: "TabsDemo.qml", group: "layout" },
         { id: "accordion", title: qsTr("Accordion"), icon: Lucide.ListCollapse, file: "AccordionDemo.qml", group: "layout" },
+        { id: "animatedgrid", title: qsTr("AnimatedGrid"), icon: Lucide.LayoutGrid, file: "AnimatedGridDemo.qml", group: "layout" },
         { id: "cardbadge", title: qsTr("Card & Badge"), icon: Lucide.CreditCard, file: "CardBadgeDemo.qml", group: "layout" },
         { id: "data", title: qsTr("Data & Identity"), icon: Lucide.Table, file: "DataDemo.qml", group: "data" },
         { id: "pagination", title: qsTr("Pagination"), icon: Lucide.ListOrdered, file: "PaginationDemo.qml", group: "data" },

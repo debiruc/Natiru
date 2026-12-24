@@ -10,6 +10,7 @@ qt_add_qml_module(natiru_gallery
         TARGET natiru_icons
     QML_FILES
         AccordionDemo.qml
+        AnimatedGridDemo.qml
         AttachmentDemo.qml
         ButtonDemo.qml
         ButtonGroupDemo.qml

@@ -27,6 +27,7 @@ qt_add_qml_module(natiru_components
     QML_FILES
         Accordion.qml
         AccordionItem.qml
+        AnimatedGrid.qml
         Attachment.qml
         AttachmentGroup.qml
         Avatar.qml
