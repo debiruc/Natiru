@@ -60,7 +60,8 @@ Item {
     readonly property real _rBL: root.bottomLeftRadius >= 0 ? root.bottomLeftRadius
         : ((root.flatLeft || root.flatBottom) ? 0 : root.radius)
     readonly property bool _hasBorder: root.showBorder && root.borderWidth > 0 && root._animBorder.a > 0.001
-    readonly property real _bw: root._hasBorder ? Math.max(root.borderWidth, root._px) : 0
+    // Rounded SDF strokes below 1 logical px split 50/50 across 2 rows at fractional DPI (e.g. 125%), dimming straight edges vs corners
+    readonly property real _bw: root._hasBorder ? Math.max(root.borderWidth, 1.0) : 0
     readonly property bool _sheenActive: root.topSheen
         && !root.flatLeft && !root.flatRight && !root.flatTop
         && root.width > root._rTL + root._rTR + 4

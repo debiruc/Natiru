@@ -39,8 +39,9 @@ void main()
     vec2 local = qt_TexCoord0 * u_size;
     float outerDist = sdRoundedBox4(local - halfSize, halfSize, rOuter);
 
+    // Exact Euclidean pixel width: fwidth() uses L1 norm and inflates 41% on 45-degree corners
     float px = 1.0 / max(u_dpr, 1.0);
-    float aa = max(fwidth(outerDist), 0.0001);
+    float aa = px;
     float outerMask = 1.0 - smoothstep(-aa * 0.5, aa * 0.5, outerDist);
     if (outerMask <= 0.001) {
         fragColor = vec4(0.0);
@@ -58,7 +59,7 @@ void main()
 
     if (hasBorder) {
         // Hidden edges push the inner box past the quad boundary so AA never bleeds a ghost border
-        float bleed = max(aa, px) * 2.0;
+        float bleed = px * 2.0;
         vec2 innerMin = vec2(bL > 0.0 ? bL : -bleed, bT > 0.0 ? bT : -bleed);
         vec2 innerMax = vec2(bR > 0.0 ? u_size.x - bR : u_size.x + bleed,
                              bB > 0.0 ? u_size.y - bB : u_size.y + bleed);
@@ -71,8 +72,7 @@ void main()
             max(0.0, rOuter.w - max(bL, bT))
         );
         float innerDist = sdRoundedBox4(local - innerCenter, innerHalf, rInner);
-        float innerAa = max(fwidth(innerDist), 0.0001);
-        innerMask = 1.0 - smoothstep(-innerAa * 0.5, innerAa * 0.5, innerDist);
+        innerMask = 1.0 - smoothstep(-aa * 0.5, aa * 0.5, innerDist);
 
         // Composite translucent hairlines over the plate fill so solid surfaces never punch transparent seams
         vec4 rimColor = u_borderColor + u_fillColor * (1.0 - u_borderColor.a);

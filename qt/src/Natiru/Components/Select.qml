@@ -69,6 +69,7 @@ FocusScope {
     property bool _popupOpen: false
     property real _popupSlide: 0
     property bool _popupHeldFocus: false
+    property bool _keyboardFocus: false
     property bool _suppressNextToggle: false
     property bool _closingInternally: false
 
@@ -210,7 +211,8 @@ FocusScope {
             root._syncing = false;
         }
         root.close();
-        trigger.forceActiveFocus(Qt.MouseFocusReason);
+        if (root._keyboardFocus)
+            trigger.forceActiveFocus(Qt.TabFocusReason);
         root.selected(val, idx);
     }
 
@@ -472,7 +474,7 @@ FocusScope {
         }
     }
 
-    readonly property bool focused: trigger.activeFocus || root.popupOpen
+    readonly property bool focused: root._keyboardFocus || root.popupOpen
     readonly property bool hovered: triggerHover.hovered && root.enabled
     readonly property bool interactive: root.enabled
     readonly property int _activeIconCode: {
@@ -579,6 +581,16 @@ FocusScope {
         anchors.fill: parent
         focus: true
         activeFocusOnTab: root.enabled
+
+        onActiveFocusChanged: {
+            if (!activeFocus)
+                root._keyboardFocus = false;
+        }
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
+                root._keyboardFocus = true;
+        }
 
         HoverHandler {
             id: triggerHover
@@ -761,9 +773,11 @@ FocusScope {
         onClosed: {
             root._popupOpen = false;
             root._popupSlide = 0;
-            if (root._popupHeldFocus) {
+            if (root._popupHeldFocus && root._keyboardFocus) {
                 root._popupHeldFocus = false;
                 trigger.forceActiveFocus(Qt.PopupFocusReason);
+            } else {
+                root._popupHeldFocus = false;
             }
         }
 

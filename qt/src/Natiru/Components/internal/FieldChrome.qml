@@ -101,7 +101,7 @@ QtObject {
         if (root.focused) {
             if (root.readOnly)
                 return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.24 : 0.26);
-            return Theme.mix(Theme.surfaceColor, Theme.accentColor, Theme.isDark ? 0.72 : 0.84);
+            return Theme.mix(Theme.surfaceColor, Theme.accentColor, Theme.isDark ? 0.80 : 0.86);
         }
         if (root.readOnly)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.06 : 0.08);
