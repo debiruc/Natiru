@@ -72,14 +72,20 @@ FocusScope {
     property bool _keyboardFocus: false
     property bool _suppressNextToggle: false
     property bool _closingInternally: false
+    property bool _popupPriming: false
 
     function open() {
         if (!root.enabled || root.count === 0)
             return;
         root._suppressNextToggle = false;
-        root._positionPopup();
-        root._highlightedIndex = root._effectiveIndex >= 0 ? root._effectiveIndex : root._firstEnabled();
-        popup.open();
+        root._popupPriming = true;
+        try {
+            root._positionPopup();
+            root._highlightedIndex = root._effectiveIndex >= 0 ? root._effectiveIndex : root._firstEnabled();
+            popup.open();
+        } finally {
+            root._popupPriming = false;
+        }
         Qt.callLater(() => {
             root._ensureHighlightedVisible();
         });
@@ -266,7 +272,9 @@ FocusScope {
     function _positionPopup() {
         const win = root.Window.window;
         const overlay = Basic.Overlay.overlay;
-        const estH = Math.min(root.maxPopupHeight, Math.max(40, listCol.implicitHeight > 0 ? listCol.implicitHeight + 10 : root.count * 34 + 10));
+        const body = popupBodyLoader.item;
+        const listColH = body ? body.listColHeight : 0;
+        const estH = Math.min(root.maxPopupHeight, Math.max(40, listColH > 0 ? listColH + 10 : root.count * 34 + 10));
         if (!win || !overlay) {
             popup.parent = root;
             root._openAbove = false;
@@ -332,7 +340,7 @@ FocusScope {
         readonly property bool hasCustom: root.optionDelegate !== null
         property Item custom: null
 
-        width: listCol.width
+        width: popupBodyLoader.item ? popupBodyLoader.item.rowWidth : 0
         height: optionRow.hasCustom
             ? (optionRow.custom !== null ? optionRow.custom.implicitHeight : 0)
             : (optionRow.desc.length > 0 ? 44 : 30)
@@ -459,18 +467,23 @@ FocusScope {
     }
 
     function _ensureHighlightedVisible() {
-        if (root._highlightedIndex < 0 || root._highlightedIndex >= optionRepeater.count)
+        const body = popupBodyLoader.item;
+        if (!body)
             return;
-        const row = optionRepeater.itemAt(root._highlightedIndex);
-        if (!row || popupFlick.height <= 0)
+        const repeater = body.optionRepeater;
+        const flick = body.popupFlick;
+        if (root._highlightedIndex < 0 || root._highlightedIndex >= repeater.count)
             return;
-        const maxY = Math.max(0, popupFlick.contentHeight - popupFlick.height);
-        if (row.y < popupFlick.contentY) {
-            popupWheel.stop();
-            popupFlick.contentY = Math.max(0, row.y);
-        } else if (row.y + row.height > popupFlick.contentY + popupFlick.height) {
-            popupWheel.stop();
-            popupFlick.contentY = Math.min(maxY, row.y + row.height - popupFlick.height);
+        const row = repeater.itemAt(root._highlightedIndex);
+        if (!row || flick.height <= 0)
+            return;
+        const maxY = Math.max(0, flick.contentHeight - flick.height);
+        if (row.y < flick.contentY) {
+            body.popupWheel.stop();
+            flick.contentY = Math.max(0, row.y);
+        } else if (row.y + row.height > flick.contentY + flick.height) {
+            body.popupWheel.stop();
+            flick.contentY = Math.min(maxY, row.y + row.height - flick.height);
         }
     }
 
@@ -740,7 +753,7 @@ FocusScope {
         id: popup
 
         readonly property int _pad: 4
-        readonly property real _contentH: Math.min(root.maxPopupHeight - _pad * 2, listCol.implicitHeight)
+        readonly property real _contentH: Math.min(root.maxPopupHeight - _pad * 2, popupBodyLoader.item ? popupBodyLoader.item.listColHeight : 0)
 
         x: root._popupX
         y: root._popupY + root._popupSlide
@@ -761,7 +774,7 @@ FocusScope {
         }
         onAboutToHide: {
             root._popupOpen = false;
-            if (popupBody.activeFocus || popup.activeFocus)
+            if ((popupBodyLoader.item && popupBodyLoader.item.activeFocus) || popup.activeFocus)
                 root._popupHeldFocus = true;
             if (root._closingInternally) {
                 root._closingInternally = false;
@@ -833,117 +846,141 @@ FocusScope {
         }
 
         background: Item {
-            ShadowFrame {
+            Loader {
                 anchors.fill: parent
-                radius: Theme.radiusMedium
-            }
+                active: popup.visible || root._popupPriming
+                sourceComponent: Component {
+                    Item {
+                        ShadowFrame {
+                            anchors.fill: parent
+                            radius: Theme.radiusMedium
+                        }
 
-            SurfacePlate {
-                id: popupPlate
+                        SurfacePlate {
+                            id: popupPlate
 
-                anchors.fill: parent
-                fillColor: Theme.isDark ? Theme.elevatedColor : Theme.surfaceColor
-                borderColor: Theme.hairline
-                radius: Theme.radiusMedium
-                topSheen: Theme.isDark
+                            anchors.fill: parent
+                            fillColor: Theme.isDark ? Theme.elevatedColor : Theme.surfaceColor
+                            borderColor: Theme.hairline
+                            radius: Theme.radiusMedium
+                            topSheen: Theme.isDark
+                        }
+                    }
+                }
             }
         }
 
         contentItem: Item {
-            id: popupBody
-
-            focus: true
-
-            Keys.onDownPressed: event => {
-                root._stepHighlight(1);
-                event.accepted = true;
-            }
-
-            Keys.onUpPressed: event => {
-                root._stepHighlight(-1);
-                event.accepted = true;
-            }
-
-            Keys.onReturnPressed: event => {
-                if (root._highlightedIndex >= 0)
-                    root._selectIndex(root._highlightedIndex);
-                event.accepted = true;
-            }
-
-            Keys.onEnterPressed: event => {
-                if (root._highlightedIndex >= 0)
-                    root._selectIndex(root._highlightedIndex);
-                event.accepted = true;
-            }
-
-            Keys.onSpacePressed: event => {
-                if (root._highlightedIndex >= 0)
-                    root._selectIndex(root._highlightedIndex);
-                event.accepted = true;
-            }
-
-            Keys.onEscapePressed: event => {
-                popup.close();
-                trigger.forceActiveFocus(Qt.MouseFocusReason);
-                event.accepted = true;
-            }
-
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_Home) {
-                    root._highlightedIndex = root._firstEnabled();
-                    root._ensureHighlightedVisible();
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_End) {
-                    root._highlightedIndex = root._lastEnabled();
-                    root._ensureHighlightedVisible();
-                    event.accepted = true;
-                } else if (event.text.length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
-                    root._typeAhead(event.text);
-                    event.accepted = true;
-                }
-            }
-
-            Flickable {
-                id: popupFlick
+            Loader {
+                id: popupBodyLoader
 
                 anchors.fill: parent
-                clip: true
-                interactive: false
-                boundsBehavior: Flickable.StopAtBounds
-                contentWidth: listCol.width
-                contentHeight: listCol.implicitHeight
+                active: popup.visible || root._popupPriming
+                sourceComponent: Component {
+                    Item {
+                        id: popupBody
 
-                SmoothWheelHandler {
-                    id: popupWheel
+                        focus: true
 
-                    flickable: popupFlick
-                    chainToParent: false
-                }
+                        readonly property real listColHeight: listCol ? listCol.implicitHeight : 0
+                        readonly property real rowWidth: listCol ? listCol.width : 0
+                        readonly property alias optionRepeater: optionRepeater
+                        readonly property alias popupFlick: popupFlick
+                        readonly property alias popupWheel: popupWheel
 
-                Column {
-                    id: listCol
+                        Keys.onDownPressed: event => {
+                            root._stepHighlight(1);
+                            event.accepted = true;
+                        }
 
-                    width: popupFlick.width - (popupRail.draggable ? 12 : 0)
-                    spacing: 2
+                        Keys.onUpPressed: event => {
+                            root._stepHighlight(-1);
+                            event.accepted = true;
+                        }
 
-                    Repeater {
-                        id: optionRepeater
+                        Keys.onReturnPressed: event => {
+                            if (root._highlightedIndex >= 0)
+                                root._selectIndex(root._highlightedIndex);
+                            event.accepted = true;
+                        }
 
-                        model: root._optionRows
-                        delegate: OptionRow {}
+                        Keys.onEnterPressed: event => {
+                            if (root._highlightedIndex >= 0)
+                                root._selectIndex(root._highlightedIndex);
+                            event.accepted = true;
+                        }
+
+                        Keys.onSpacePressed: event => {
+                            if (root._highlightedIndex >= 0)
+                                root._selectIndex(root._highlightedIndex);
+                            event.accepted = true;
+                        }
+
+                        Keys.onEscapePressed: event => {
+                            popup.close();
+                            trigger.forceActiveFocus(Qt.MouseFocusReason);
+                            event.accepted = true;
+                        }
+
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Home) {
+                                root._highlightedIndex = root._firstEnabled();
+                                root._ensureHighlightedVisible();
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_End) {
+                                root._highlightedIndex = root._lastEnabled();
+                                root._ensureHighlightedVisible();
+                                event.accepted = true;
+                            } else if (event.text.length === 1 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                                root._typeAhead(event.text);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Flickable {
+                            id: popupFlick
+
+                            anchors.fill: parent
+                            clip: true
+                            interactive: false
+                            boundsBehavior: Flickable.StopAtBounds
+                            contentWidth: listCol.width
+                            contentHeight: listCol.implicitHeight
+
+                            SmoothWheelHandler {
+                                id: popupWheel
+
+                                flickable: popupFlick
+                                chainToParent: false
+                            }
+
+                            Column {
+                                id: listCol
+
+                                width: popupFlick.width - (popupRail.draggable ? 12 : 0)
+                                spacing: 2
+
+                                Repeater {
+                                    id: optionRepeater
+
+                                    model: root._optionRows
+                                    delegate: OptionRow {}
+                                }
+                            }
+                        }
+
+                        ScrollRail {
+                            id: popupRail
+
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            flickable: popupFlick
+                            wheelHandler: popupWheel
+                            idleOpacity: 0.55
+                        }
                     }
                 }
-            }
-
-            ScrollRail {
-                id: popupRail
-
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                flickable: popupFlick
-                wheelHandler: popupWheel
-                idleOpacity: 0.55
             }
         }
     }

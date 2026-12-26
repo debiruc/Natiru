@@ -34,7 +34,7 @@ FocusScope {
     property bool closeOnSelect: !root.multiple
     property bool showFooter: root.multiple
 
-    property alias searchText: searchField.text
+    property string searchText: ""
     property bool filterLocally: true
     property var filterFunction: null
     property bool clearSearchOnClose: true
@@ -330,7 +330,7 @@ FocusScope {
         readonly property bool hasCustom: root.optionDelegate !== null && entryRow.isOption
         property Item custom: null
 
-        width: listCol.width
+        width: popupBodyLoader.item ? popupBodyLoader.item.listColWidth : 0
         height: entryRow.hasCustom
             ? (entryRow.custom !== null ? entryRow.custom.implicitHeight : 0)
             : (entryRow.isGroup
@@ -564,16 +564,40 @@ FocusScope {
         }
     }
 
+    readonly property Item _popupBody: popupBodyLoader.item
+    property bool _popupPriming: false
+
+    function _syncSearchField(text) {
+        const body = root._popupBody;
+        if (body && body.searchFieldRef.text !== text)
+            body.searchFieldRef.text = text;
+    }
+
+    function _focusSearch() {
+        const body = root._popupBody;
+        if (!body)
+            return;
+        body.searchFieldRef.focusInput();
+        body.searchFieldRef.selectAll();
+    }
+
+    onSearchTextChanged: root._syncSearchField(root.searchText)
+
     function open() {
         if (!root.enabled)
             return;
         root._suppressNextToggle = false;
-        root._positionPopup();
-        root._highlightedRow = root._initialHighlightRow();
-        popup.open();
+        root._popupPriming = true;
+        try {
+            root._positionPopup();
+            root._highlightedRow = root._initialHighlightRow();
+            popup.open();
+        } finally {
+            root._popupPriming = false;
+        }
         Qt.callLater(() => {
-            searchField.focusInput();
-            searchField.selectAll();
+            root._syncSearchField(root.searchText);
+            root._focusSearch();
             root._ensureHighlightedVisible();
         });
     }
@@ -787,7 +811,7 @@ FocusScope {
         const row = root._flatEntries[rowIdx];
         if (row.kind === "create") {
             const createdText = row.label;
-            searchField.text = "";
+            root.searchText = "";
             root.created(createdText);
             if (root.closeOnSelect) {
                 root.close();
@@ -872,7 +896,9 @@ FocusScope {
         const win = root.Window.window;
         const overlay = Basic.Overlay.overlay;
         const popW = Math.max(root.width, root.minPopupWidth);
-        const listH = listCol.implicitHeight > 0 ? listCol.implicitHeight : Math.max(44, root._flatEntries.length * 32);
+        const body = root._popupBody;
+        const listColH = body ? body.listColRef.implicitHeight : 0;
+        const listH = listColH > 0 ? listColH : Math.max(44, root._flatEntries.length * 32);
         const chromeH = 38 + 10 + (root._showMultiFooter ? 30 : 0);
         const estH = Math.min(root.maxPopupHeight, listH + chromeH);
         if (!win || !overlay) {
@@ -898,18 +924,23 @@ FocusScope {
     }
 
     function _ensureHighlightedVisible() {
-        if (root._highlightedRow < 0 || root._highlightedRow >= rowRepeater.count)
+        const body = root._popupBody;
+        if (!body)
             return;
-        const row = rowRepeater.itemAt(root._highlightedRow);
-        if (!row || popupFlick.height <= 0)
+        const repeater = body.rowRepeaterRef;
+        const flick = body.popupFlickRef;
+        if (root._highlightedRow < 0 || root._highlightedRow >= repeater.count)
             return;
-        const maxY = Math.max(0, popupFlick.contentHeight - popupFlick.height);
-        if (row.y < popupFlick.contentY) {
-            popupWheel.stop();
-            popupFlick.contentY = Math.max(0, row.y);
-        } else if (row.y + row.height > popupFlick.contentY + popupFlick.height) {
-            popupWheel.stop();
-            popupFlick.contentY = Math.min(maxY, row.y + row.height - popupFlick.height);
+        const row = repeater.itemAt(root._highlightedRow);
+        if (!row || flick.height <= 0)
+            return;
+        const maxY = Math.max(0, flick.contentHeight - flick.height);
+        if (row.y < flick.contentY) {
+            body.popupWheelRef.stop();
+            flick.contentY = Math.max(0, row.y);
+        } else if (row.y + row.height > flick.contentY + flick.height) {
+            body.popupWheelRef.stop();
+            flick.contentY = Math.min(maxY, row.y + row.height - flick.height);
         }
     }
 
@@ -1020,8 +1051,11 @@ FocusScope {
         if (!root._popupOpen)
             return;
         root._highlightedRow = root._firstSelectableRow();
-        popupWheel.stop();
-        popupFlick.contentY = 0;
+        const body = root._popupBody;
+        if (body) {
+            body.popupWheelRef.stop();
+            body.popupFlickRef.contentY = 0;
+        }
     }
     Item {
         id: trigger
@@ -1086,7 +1120,7 @@ FocusScope {
             }
             if (event.text.length === 1 && event.text >= " "
                     && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
-                searchField.text = event.text;
+                root.searchText = event.text;
                 root.open();
                 event.accepted = true;
             }
@@ -1310,7 +1344,7 @@ FocusScope {
         readonly property int _footerH: root._showMultiFooter ? 30 : 0
         readonly property real _listChrome: _searchH + Theme.hairlineWidth + 8 + (_footerH > 0 ? (_footerH + Theme.hairlineWidth) : 0)
         readonly property real _maxListH: Math.max(56, root.maxPopupHeight - _listChrome)
-        readonly property real _desiredListH: root._hasDisplayResults ? listCol.implicitHeight : 54
+        readonly property real _desiredListH: root._hasDisplayResults && root._popupBody ? root._popupBody.listColRef.implicitHeight : 54
         readonly property real _listViewportH: Math.min(_maxListH, _desiredListH)
 
         x: root._popupX
@@ -1331,12 +1365,12 @@ FocusScope {
             root._popupHeldFocus = false;
         }
         onOpened: {
-            searchField.focusInput();
-            searchField.selectAll();
+            root._syncSearchField(root.searchText);
+            root._focusSearch();
         }
         onAboutToHide: {
             root._popupOpen = false;
-            if (popupBody.activeFocus || popup.activeFocus)
+            if ((root._popupBody && root._popupBody.activeFocus) || popup.activeFocus)
                 root._popupHeldFocus = true;
             if (root._closingInternally) {
                 root._closingInternally = false;
@@ -1348,8 +1382,8 @@ FocusScope {
         onClosed: {
             root._popupOpen = false;
             root._popupSlide = 0;
-            if (root.clearSearchOnClose && searchField.text.length > 0)
-                searchField.text = "";
+            if (root.clearSearchOnClose && root.searchText.length > 0)
+                root.searchText = "";
             if (root._popupHeldFocus && root._keyboardFocus) {
                 root._popupHeldFocus = false;
                 trigger.forceActiveFocus(Qt.PopupFocusReason);
@@ -1410,222 +1444,253 @@ FocusScope {
         }
 
         background: Item {
-            ShadowFrame {
+            Loader {
                 anchors.fill: parent
-                radius: Theme.radiusMedium
-            }
+                active: popup.visible || root._popupPriming
+                sourceComponent: Component {
+                    Item {
+                        ShadowFrame {
+                            anchors.fill: parent
+                            radius: Theme.radiusMedium
+                        }
 
-            SurfacePlate {
-                id: popupPlate
+                        SurfacePlate {
+                            id: popupPlate
 
-                anchors.fill: parent
-                fillColor: Theme.isDark ? Theme.elevatedColor : Theme.surfaceColor
-                borderColor: Theme.hairline
-                radius: Theme.radiusMedium
-                topSheen: Theme.isDark
+                            anchors.fill: parent
+                            fillColor: Theme.isDark ? Theme.elevatedColor : Theme.surfaceColor
+                            borderColor: Theme.hairline
+                            radius: Theme.radiusMedium
+                            topSheen: Theme.isDark
+                        }
+                    }
+                }
             }
         }
 
         contentItem: Item {
-            id: popupBody
+            Loader {
+                id: popupBodyLoader
 
-            ColumnLayout {
                 anchors.fill: parent
-                spacing: 0
+                active: popup.visible || root._popupPriming
+                sourceComponent: Component {
+                    Item {
+                        id: popupBody
 
-                Item {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: popup._searchH
+                        Component.onCompleted: searchField.text = root.searchText
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 6
-                        anchors.rightMargin: 6
-                        spacing: 0
+                        readonly property alias searchFieldRef: searchField
+                        readonly property alias listColRef: listCol
+                        readonly property real listColWidth: listCol ? listCol.width : 0
+                        readonly property alias rowRepeaterRef: rowRepeater
+                        readonly property alias popupFlickRef: popupFlick
+                        readonly property alias popupWheelRef: popupWheel
 
-                        Input {
-                            id: searchField
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: 0
 
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            embedded: true
-                            showSearchGlyph: true
-                            size: Input.SM
-                            placeholderText: root.searchPlaceholderText
-                            clearable: true
-                            selectAllOnFocus: false
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: popup._searchH
 
-                            onKeyPressed: event => {
-                                if (event.key === Qt.Key_Down) {
-                                    root._stepHighlight(1);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Up) {
-                                    root._stepHighlight(-1);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                    if (root._highlightedRow >= 0)
-                                        root._activateRow(root._highlightedRow);
-                                    event.accepted = true;
-                                } else if (event.key === Qt.Key_Escape) {
-                                    popup.close();
-                                    trigger.forceActiveFocus(Qt.MouseFocusReason);
-                                    event.accepted = true;
-                                } else if (searchField.text.length === 0 && event.key === Qt.Key_Home) {
-                                    root._highlightedRow = root._firstSelectableRow();
-                                    root._ensureHighlightedVisible();
-                                    event.accepted = true;
-                                } else if (searchField.text.length === 0 && event.key === Qt.Key_End) {
-                                    root._highlightedRow = root._lastSelectableRow();
-                                    root._ensureHighlightedVisible();
-                                    event.accepted = true;
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    spacing: 0
+
+                                    Input {
+                                        id: searchField
+
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        embedded: true
+                                        showSearchGlyph: true
+                                        size: Input.SM
+                                        placeholderText: root.searchPlaceholderText
+                                        clearable: true
+                                        selectAllOnFocus: false
+
+                                        onTextChanged: {
+                                            if (root.searchText !== text)
+                                                root.searchText = text;
+                                        }
+                                        onKeyPressed: event => {
+                                            if (event.key === Qt.Key_Down) {
+                                                root._stepHighlight(1);
+                                                event.accepted = true;
+                                            } else if (event.key === Qt.Key_Up) {
+                                                root._stepHighlight(-1);
+                                                event.accepted = true;
+                                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                                if (root._highlightedRow >= 0)
+                                                    root._activateRow(root._highlightedRow);
+                                                event.accepted = true;
+                                            } else if (event.key === Qt.Key_Escape) {
+                                                popup.close();
+                                                trigger.forceActiveFocus(Qt.MouseFocusReason);
+                                                event.accepted = true;
+                                            } else if (searchField.text.length === 0 && event.key === Qt.Key_Home) {
+                                                root._highlightedRow = root._firstSelectableRow();
+                                                root._ensureHighlightedVisible();
+                                                event.accepted = true;
+                                            } else if (searchField.text.length === 0 && event.key === Qt.Key_End) {
+                                                root._highlightedRow = root._lastSelectableRow();
+                                                root._ensureHighlightedVisible();
+                                                event.accepted = true;
+                                            }
+                                        }
+                                    }
+
+                                    Spinner {
+                                        visible: root.loading
+                                        Layout.preferredWidth: 18
+                                        Layout.preferredHeight: 18
+                                        size: Spinner.XS
+                                        tone: Spinner.Muted
+                                        running: root.loading && root._popupOpen
+                                    }
                                 }
                             }
-                        }
 
-                        Spinner {
-                            visible: root.loading
-                            Layout.preferredWidth: 18
-                            Layout.preferredHeight: 18
-                            size: Spinner.XS
-                            tone: Spinner.Muted
-                            running: root.loading && root._popupOpen
-                        }
-                    }
-                }
-
-                Divider {
-                    Layout.fillWidth: true
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.margins: 4
-
-                    Text {
-                        anchors.centerIn: parent
-                        visible: !root._hasDisplayResults && !root.loading
-                        text: root.emptyText
-                        color: Theme.placeholderTextColor
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSmall
-                        renderType: Text.QtRendering
-                    }
-
-                    Row {
-                        anchors.centerIn: parent
-                        visible: !root._hasDisplayResults && root.loading
-                        spacing: 8
-
-                        Spinner {
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: Spinner.XS
-                            tone: Spinner.Muted
-                            running: parent.visible && root._popupOpen
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("Loading...")
-                            color: Theme.mutedTextColor
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeSmall
-                            renderType: Text.QtRendering
-                        }
-                    }
-
-                    Flickable {
-                        id: popupFlick
-
-                        anchors.fill: parent
-                        visible: root._hasDisplayResults
-                        clip: true
-                        interactive: false
-                        boundsBehavior: Flickable.StopAtBounds
-                        contentWidth: listCol.width
-                        contentHeight: listCol.implicitHeight
-
-                        SmoothWheelHandler {
-                            id: popupWheel
-
-                            flickable: popupFlick
-                            chainToParent: false
-                        }
-
-                        Column {
-                            id: listCol
-
-                            width: popupFlick.width - (popupRail.draggable ? 12 : 0)
-                            spacing: 2
-
-                            Repeater {
-                                id: rowRepeater
-
-                                model: root._rowModels
-                                delegate: EntryRow {}
+                            Divider {
+                                Layout.fillWidth: true
                             }
-                        }
-                    }
 
-                    ScrollRail {
-                        id: popupRail
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.margins: 4
 
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        flickable: popupFlick
-                        wheelHandler: popupWheel
-                        idleOpacity: 0.55
-                    }
-                }
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: !root._hasDisplayResults && !root.loading
+                                    text: root.emptyText
+                                    color: Theme.placeholderTextColor
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    renderType: Text.QtRendering
+                                }
 
-                Divider {
-                    Layout.fillWidth: true
-                    visible: root._showMultiFooter
-                }
+                                Row {
+                                    anchors.centerIn: parent
+                                    visible: !root._hasDisplayResults && root.loading
+                                    spacing: 8
 
-                Item {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: popup._footerH
-                    visible: root._showMultiFooter
+                                    Spinner {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        size: Spinner.XS
+                                        tone: Spinner.Muted
+                                        running: parent.visible && root._popupOpen
+                                    }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: qsTr("Loading...")
+                                        color: Theme.mutedTextColor
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        renderType: Text.QtRendering
+                                    }
+                                }
 
-                        Text {
-                            text: root.maxSelections > 0
-                                ? qsTr("%1 / %2 selected").arg(root.selectedCount).arg(root.maxSelections)
-                                : qsTr("%1 selected").arg(root.selectedCount)
-                            color: Theme.placeholderTextColor
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeMicro
-                            renderType: Text.QtRendering
-                        }
+                                Flickable {
+                                    id: popupFlick
 
-                        Item {
-                            Layout.fillWidth: true
-                        }
+                                    anchors.fill: parent
+                                    visible: root._hasDisplayResults
+                                    clip: true
+                                    interactive: false
+                                    boundsBehavior: Flickable.StopAtBounds
+                                    contentWidth: listCol.width
+                                    contentHeight: listCol.implicitHeight
 
-                        Text {
-                            text: qsTr("Clear")
-                            color: footerClearArea.containsMouse ? Theme.textColor : Theme.mutedTextColor
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeMicro
-                            font.weight: Font.Medium
-                            renderType: Text.QtRendering
+                                    SmoothWheelHandler {
+                                        id: popupWheel
 
-                            MouseArea {
-                                id: footerClearArea
+                                        flickable: popupFlick
+                                        chainToParent: false
+                                    }
 
-                                anchors.fill: parent
-                                anchors.margins: -4
+                                    Column {
+                                        id: listCol
+
+                                        width: popupFlick.width - (popupRail.draggable ? 12 : 0)
+                                        spacing: 2
+
+                                        Repeater {
+                                            id: rowRepeater
+
+                                            model: root._rowModels
+                                            delegate: EntryRow {}
+                                        }
+                                    }
+                                }
+
+                                ScrollRail {
+                                    id: popupRail
+
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    flickable: popupFlick
+                                    wheelHandler: popupWheel
+                                    idleOpacity: 0.55
+                                }
+                            }
+
+                            Divider {
+                                Layout.fillWidth: true
                                 visible: root._showMultiFooter
-                                enabled: visible
-                                hoverEnabled: true
-                                cursorShape: visible ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: root.clear()
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: popup._footerH
+                                visible: root._showMultiFooter
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+
+                                    Text {
+                                        text: root.maxSelections > 0
+                                            ? qsTr("%1 / %2 selected").arg(root.selectedCount).arg(root.maxSelections)
+                                            : qsTr("%1 selected").arg(root.selectedCount)
+                                        color: Theme.placeholderTextColor
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSizeMicro
+                                        renderType: Text.QtRendering
+                                    }
+
+                                    Item {
+                                        Layout.fillWidth: true
+                                    }
+
+                                    Text {
+                                        text: qsTr("Clear")
+                                        color: footerClearArea.containsMouse ? Theme.textColor : Theme.mutedTextColor
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSizeMicro
+                                        font.weight: Font.Medium
+                                        renderType: Text.QtRendering
+
+                                        MouseArea {
+                                            id: footerClearArea
+
+                                            anchors.fill: parent
+                                            anchors.margins: -4
+                                            visible: root._showMultiFooter
+                                            enabled: visible
+                                            hoverEnabled: true
+                                            cursorShape: visible ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                            onClicked: root.clear()
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

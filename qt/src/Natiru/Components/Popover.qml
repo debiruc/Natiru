@@ -11,17 +11,18 @@ import Natiru.Core
 Basic.Popup {
     id: root
 
+    // Values match QQuickPopup::TransformOrigin so unqualified N.Popover.Bottom/Left/Right/Center never diverge from scoped lookups
     enum Placement {
-        Bottom,
-        Top,
-        Left,
-        Right
+        Top = 1,
+        Left = 3,
+        Right = 5,
+        Bottom = 7
     }
 
     enum Align {
-        Start,
-        Center,
-        End
+        Start = 0,
+        End = 2,
+        Center = 4
     }
 
     property Item anchorTarget: null
@@ -201,6 +202,12 @@ Basic.Popup {
         root.close();
     }
 
+    function reposition() {
+        if (!root._popoverOpen || !root._currentAnchor)
+            return;
+        root._computePosition(root._currentAnchor, root._resolvedPlacement, root._resolvedAlign);
+    }
+
     function _computePosition(anchor: Item, preferredSide: int, preferredAlign: int): bool {
         if (!anchor)
             return false;
@@ -326,6 +333,16 @@ Basic.Popup {
             if (root._popoverOpen)
                 root.dismiss();
         }
+    }
+
+    on_TargetHeightChanged: {
+        if (root._popoverOpen && root._currentAnchor)
+            root._computePosition(root._currentAnchor, root._resolvedPlacement, root._resolvedAlign);
+    }
+
+    on_TargetWidthChanged: {
+        if (root._popoverOpen && root._currentAnchor)
+            root._computePosition(root._currentAnchor, root._resolvedPlacement, root._resolvedAlign);
     }
 
     onAboutToShow: {

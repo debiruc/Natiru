@@ -165,6 +165,15 @@ Item {
         root.closePicker();
     }
 
+    readonly property Item _body: popBodyLoader.item
+    readonly property Item _calendarPanel: root._body ? root._body.calendarPanelRef : null
+    readonly property Item _timeCols: root._body ? root._body.rangeTimeColsRef : null
+    readonly property Item _startTimeInput: root._body ? root._body.startTimeInputRef : null
+    readonly property Item _endTimeInput: root._body ? root._body.endTimeInputRef : null
+    readonly property Item _recentInput: root._body ? root._body.recentInputRef : null
+    readonly property Item _popColumn: root._body ? root._body.popColumnRef : null
+    property bool _popupPriming: false
+
     function openPicker() {
         if (!root.enabled)
             return;
@@ -186,23 +195,32 @@ Item {
         root._editingEndTime = false;
         root._selectingEnd = false;
         root._timeTouched = false;
-        startTimeInput.text = root._draftStartTime;
-        endTimeInput.text = root._draftEndTime;
-        recentInput.text = root.recentHours > 0 ? String(root.recentHours) : "";
+        root._popupPriming = true;
+        try {
+            if (root._startTimeInput)
+                root._startTimeInput.text = root._draftStartTime;
+            if (root._endTimeInput)
+                root._endTimeInput.text = root._draftEndTime;
+            if (root._recentInput)
+                root._recentInput.text = root.recentHours > 0 ? String(root.recentHours) : "";
 
-        const refIso = root._draftEnd.length > 0 ? root._draftEnd : root._todayIso;
-        const ref = root._parseIso(refIso);
-        root._viewYear = ref.getFullYear();
-        root._viewMonth = ref.getMonth();
-        calendarPanel.resetAnimation();
-        root.monthNavigated(root._viewYear, root._viewMonth + 1);
+            const refIso = root._draftEnd.length > 0 ? root._draftEnd : root._todayIso;
+            const ref = root._parseIso(refIso);
+            root._viewYear = ref.getFullYear();
+            root._viewMonth = ref.getMonth();
+            if (root._calendarPanel)
+                root._calendarPanel.resetAnimation();
+            root.monthNavigated(root._viewYear, root._viewMonth + 1);
 
-        root._suppressNextToggle = false;
-        root._positionPopover();
-        popover.open();
+            root._suppressNextToggle = false;
+            root._positionPopover();
+            popover.open();
+        } finally {
+            root._popupPriming = false;
+        }
         Qt.callLater(() => {
-            if (root.showTime)
-                rangeTimeCols.scrollToSelection();
+            if (root.showTime && root._timeCols)
+                root._timeCols.scrollToSelection();
         });
     }
 
@@ -290,31 +308,37 @@ Item {
     }
 
     function _commitStartClock() {
-        const normalized = root._parseClock(startTimeInput.text, root._committedStartTime, false);
-        startTimeInput.text = normalized;
+        const input = root._startTimeInput;
+        const normalized = root._parseClock(input ? input.text : root._committedStartTime, root._committedStartTime, false);
+        if (input)
+            input.text = normalized;
         if (normalized !== root._committedStartTime) {
             root._committedStartTime = normalized;
             root._draftStartTime = normalized;
             root._timeTouched = true;
-            if (!root._editingEndTime)
-                rangeTimeCols.scrollToSelection();
+            if (!root._editingEndTime && root._timeCols)
+                root._timeCols.scrollToSelection();
         }
     }
 
     function _commitEndClock() {
-        const normalized = root._parseClock(endTimeInput.text, root._committedEndTime, true);
-        endTimeInput.text = normalized;
+        const input = root._endTimeInput;
+        const normalized = root._parseClock(input ? input.text : root._committedEndTime, root._committedEndTime, true);
+        if (input)
+            input.text = normalized;
         if (normalized !== root._committedEndTime) {
             root._committedEndTime = normalized;
             root._draftEndTime = normalized;
             root._timeTouched = true;
-            if (root._editingEndTime)
-                rangeTimeCols.scrollToSelection();
+            if (root._editingEndTime && root._timeCols)
+                root._timeCols.scrollToSelection();
         }
     }
 
     function _stepClock(isEnd: bool, deltaHours: int) {
-        const current = root._parseClock(isEnd ? endTimeInput.text : startTimeInput.text, isEnd ? "24:00" : "00:00", isEnd);
+        const input = isEnd ? root._endTimeInput : root._startTimeInput;
+        const current = root._parseClock(input ? input.text : (isEnd ? root._committedEndTime : root._committedStartTime),
+            isEnd ? "24:00" : "00:00", isEnd);
         const parts = current.split(":");
         let h = parseInt(parts[0], 10);
         const m = parseInt(parts[1], 10);
@@ -324,10 +348,12 @@ Item {
             h = ((h + deltaHours) % 24 + 24) % 24;
         const next = String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
         if (isEnd) {
-            endTimeInput.text = next;
+            if (input)
+                input.text = next;
             root._commitEndClock();
         } else {
-            startTimeInput.text = next;
+            if (input)
+                input.text = next;
             root._commitStartClock();
         }
     }
@@ -335,11 +361,13 @@ Item {
     function _applyColumnTime(h: int, m: int) {
         const formatted = String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
         if (root._editingEndTime) {
-            endTimeInput.text = formatted;
+            if (root._endTimeInput)
+                root._endTimeInput.text = formatted;
             root._committedEndTime = formatted;
             root._draftEndTime = formatted;
         } else {
-            startTimeInput.text = formatted;
+            if (root._startTimeInput)
+                root._startTimeInput.text = formatted;
             root._committedStartTime = formatted;
             root._draftStartTime = formatted;
         }
@@ -350,7 +378,10 @@ Item {
         if (root._editingEndTime === isEnd)
             return;
         root._editingEndTime = isEnd;
-        Qt.callLater(rangeTimeCols.scrollToSelection);
+        Qt.callLater(() => {
+            if (root._timeCols)
+                root._timeCols.scrollToSelection();
+        });
     }
 
     function _positionPopover() {
@@ -363,7 +394,7 @@ Item {
         popover.parent = overlay;
 
         const w = root._popoverWidth;
-        const h = Math.max(240, popColumn.implicitHeight);
+        const h = Math.max(240, root._popColumn ? root._popColumn.implicitHeight : 0);
         const pos = anchor.mapToItem(overlay, 0, 0);
         const margin = 8;
         const gap = 6;
@@ -410,7 +441,7 @@ Item {
     }
 
     function _applyRecentHours() {
-        const text = recentInput.text.trim();
+        const text = root._recentInput ? root._recentInput.text.trim() : "";
         const hours = Number(text);
         if (text.length === 0 || !Number.isInteger(hours) || hours < 1)
             return;
@@ -423,7 +454,7 @@ Item {
     }
 
     function _handleConfirm() {
-        if (root.showRecentHours && recentInput.editing) {
+        if (root.showRecentHours && root._recentInput && root._recentInput.editing) {
             root._applyRecentHours();
             return;
         }
@@ -442,8 +473,9 @@ Item {
     function _selectIso(iso: string) {
         if (iso.length === 0)
             return;
-        if (!calendarPanel.activeFocus)
-            popBody.forceActiveFocus();
+        const body = root._body;
+        if (body && (!root._calendarPanel || !root._calendarPanel.activeFocus))
+            body.forceActiveFocus();
         if (!root._selectingEnd) {
             root._draftStart = iso;
             root._draftEnd = "";
@@ -638,7 +670,7 @@ Item {
         x: root._baseX
         y: root._baseY + root._slideY
         width: root._popoverWidth
-        height: popColumn.implicitHeight
+        height: root._popColumn ? root._popColumn.implicitHeight : 0
         padding: 0
         modal: false
         focus: true
@@ -654,13 +686,13 @@ Item {
             root._popupHeldFocus = false;
         }
         onOpened: {
-            if (root.showTime)
-                rangeTimeCols.scrollToSelection();
+            if (root.showTime && root._timeCols)
+                root._timeCols.scrollToSelection();
         }
         onAboutToHide: {
             root._popupOpen = false;
             if (!root._closingInternally)
-                root._popupHeldFocus = Boolean(popover.activeFocus || popBody.activeFocus);
+                root._popupHeldFocus = Boolean(popover.activeFocus || (root._body && root._body.activeFocus));
             if (root._closingInternally) {
                 root._closingInternally = false;
                 root._suppressNextToggle = false;
@@ -671,7 +703,8 @@ Item {
         onClosed: {
             root._popupOpen = false;
             root._slideY = 0;
-            calendarPanel.clearHover();
+            if (root._calendarPanel)
+                root._calendarPanel.clearHover();
             if (root._popupHeldFocus && root.showTrigger && root.enabled) {
                 root._popupHeldFocus = false;
                 triggerItem.forceActiveFocus(Qt.PopupFocusReason);
@@ -730,374 +763,402 @@ Item {
         }
 
         background: Item {
-            ShadowFrame {
+            Loader {
                 anchors.fill: parent
-                radius: Theme.radiusCard
-                elevation: 2
-            }
+                active: popover.visible || root._popupPriming
+                sourceComponent: Component {
+                    Item {
+                        ShadowFrame {
+                            anchors.fill: parent
+                            radius: Theme.radiusCard
+                            elevation: 2
+                        }
 
-            SurfacePlate {
-                id: popoverPlate
+                        SurfacePlate {
+                            id: popoverPlate
 
-                anchors.fill: parent
-                fillColor: root._popoverBg
-                borderColor: Theme.hairline
-                radius: Theme.radiusCard
-                topSheen: Theme.isDark
+                            anchors.fill: parent
+                            fillColor: root._popoverBg
+                            borderColor: Theme.hairline
+                            radius: Theme.radiusCard
+                            topSheen: Theme.isDark
+                        }
+                    }
+                }
             }
         }
 
         contentItem: Item {
-            id: popBody
+            implicitWidth: popBodyLoader.item ? popBodyLoader.item.implicitWidth : root._popoverWidth
+            implicitHeight: popBodyLoader.item ? popBodyLoader.item.implicitHeight : 0
 
-            focus: true
-            implicitWidth: root._popoverWidth
-            implicitHeight: popColumn.implicitHeight
+            Loader {
+                id: popBodyLoader
 
-            Keys.onEscapePressed: event => {
-                root.closePicker();
-                event.accepted = true;
-            }
-            Keys.onReturnPressed: event => {
-                root._handleConfirm();
-                event.accepted = true;
-            }
-            Keys.onEnterPressed: event => {
-                root._handleConfirm();
-                event.accepted = true;
-            }
+                anchors.fill: parent
+                active: popover.visible || root._popupPriming
+                sourceComponent: Component {
+                    Item {
+                        id: popBody
 
-            Column {
-                id: popColumn
+                        focus: true
+                        implicitWidth: root._popoverWidth
+                        implicitHeight: popColumn ? popColumn.implicitHeight : 0
 
-                width: parent.width
+                        readonly property alias popColumnRef: popColumn
+                        readonly property alias calendarPanelRef: calendarPanel
+                        readonly property alias rangeTimeColsRef: rangeTimeCols
+                        readonly property alias startTimeInputRef: startTimeInput
+                        readonly property alias endTimeInputRef: endTimeInput
+                        readonly property alias recentInputRef: recentInput
 
-                Item {
-                    visible: root.showRecentHours
-                    width: parent.width
-                    height: visible ? 50 : 0
-
-                    Input {
-                        id: recentInput
-
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        size: Input.SM
-                        mono: true
-                        suffixText: qsTr("hours")
-                        maximumLength: 4
-                        selectAllOnFocus: true
-                        placeholderText: qsTr("Recent hours...")
-                        onTextEdited: value => {
-                            const clean = value.replace(/[^0-9]/g, "").slice(0, 4);
-                            if (clean !== recentInput.text)
-                                recentInput.text = clean;
+                        Keys.onEscapePressed: event => {
+                            root.closePicker();
+                            event.accepted = true;
                         }
-                        onAccepted: root._applyRecentHours()
-                    }
-                }
-
-                Divider {
-                    visible: root.showRecentHours
-                    width: parent.width
-                }
-
-                RowLayout {
-                    width: parent.width
-                    spacing: 0
-
-                    CalendarPanel {
-                        id: calendarPanel
-
-                        Layout.preferredWidth: 308
-                        viewYear: root._viewYear
-                        viewMonth: root._viewMonth
-                        todayYear: root._todayYear
-                        todayMonth: root._todayMonth
-                        todayIso: root._todayIso
-                        rangeMode: true
-                        startIso: root._draftStart
-                        endIso: root._draftEnd
-                        selectingEnd: root._selectingEnd
-                        minDate: root.minDate
-                        maxDate: root._effectiveMaxDate
-                        markedDates: root.markedDates
-                        surfaceColor: root._popoverBg
-
-                        onMonthChanged: (year, month) => {
-                            root._viewYear = year;
-                            root._viewMonth = month - 1;
-                            root.monthNavigated(year, month);
-                            Qt.callLater(root._positionPopover);
+                        Keys.onReturnPressed: event => {
+                            root._handleConfirm();
+                            event.accepted = true;
                         }
-                        onDayClicked: iso => root._selectIso(iso)
-                    }
+                        Keys.onEnterPressed: event => {
+                            root._handleConfirm();
+                            event.accepted = true;
+                        }
 
-                    Divider {
-                        visible: root.showTime
-                        Layout.fillHeight: true
-                        orientation: Divider.Vertical
-                    }
+                        Column {
+                            id: popColumn
 
-                    ColumnLayout {
-                        visible: root.showTime
-                        Layout.preferredWidth: 129
-                        Layout.fillHeight: true
-                        spacing: 0
+                            width: parent.width
 
-                        // Compact Start / End slot switch for the right-hand time columns
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 38
+                            Item {
+                                visible: root.showRecentHours
+                                width: parent.width
+                                height: visible ? 50 : 0
 
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
-                                anchors.topMargin: 8
-                                anchors.bottomMargin: 4
-                                antialiasing: true
-                                radius: Theme.radiusSmall
-                                color: Theme.fillFaint
+                                Input {
+                                    id: recentInput
+
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 14
+                                    size: Input.SM
+                                    mono: true
+                                    suffixText: qsTr("hours")
+                                    maximumLength: 4
+                                    selectAllOnFocus: true
+                                    placeholderText: qsTr("Recent hours...")
+                                    onTextEdited: value => {
+                                        const clean = value.replace(/[^0-9]/g, "").slice(0, 4);
+                                        if (clean !== recentInput.text)
+                                            recentInput.text = clean;
+                                    }
+                                    onAccepted: root._applyRecentHours()
+                                }
+                            }
+
+                            Divider {
+                                visible: root.showRecentHours
+                                width: parent.width
+                            }
+
+                            RowLayout {
+                                width: parent.width
+                                spacing: 0
+
+                                CalendarPanel {
+                                    id: calendarPanel
+
+                                    Layout.preferredWidth: 308
+                                    viewYear: root._viewYear
+                                    viewMonth: root._viewMonth
+                                    todayYear: root._todayYear
+                                    todayMonth: root._todayMonth
+                                    todayIso: root._todayIso
+                                    rangeMode: true
+                                    startIso: root._draftStart
+                                    endIso: root._draftEnd
+                                    selectingEnd: root._selectingEnd
+                                    minDate: root.minDate
+                                    maxDate: root._effectiveMaxDate
+                                    markedDates: root.markedDates
+                                    surfaceColor: root._popoverBg
+
+                                    onMonthChanged: (year, month) => {
+                                        root._viewYear = year;
+                                        root._viewMonth = month - 1;
+                                        root.monthNavigated(year, month);
+                                        Qt.callLater(root._positionPopover);
+                                    }
+                                    onDayClicked: iso => root._selectIso(iso)
+                                }
+
+                                Divider {
+                                    visible: root.showTime
+                                    Layout.fillHeight: true
+                                    orientation: Divider.Vertical
+                                }
+
+                                ColumnLayout {
+                                    visible: root.showTime
+                                    Layout.preferredWidth: 129
+                                    Layout.fillHeight: true
+                                    spacing: 0
+
+                                    // Compact Start / End slot switch for the right-hand time columns
+                                    Item {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 38
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 8
+                                            anchors.rightMargin: 8
+                                            anchors.topMargin: 8
+                                            anchors.bottomMargin: 4
+                                            antialiasing: true
+                                            radius: Theme.radiusSmall
+                                            color: Theme.fillFaint
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.margins: 2
+                                                spacing: 2
+
+                                                Item {
+                                                    Layout.fillWidth: true
+                                                    Layout.fillHeight: true
+                                                    Layout.preferredWidth: 1
+
+                                                    Rectangle {
+                                                        anchors.fill: parent
+                                                        antialiasing: true
+                                                        radius: Theme.radiusSmall - 2
+                                                        color: !root._editingEndTime ? root._popoverBg : (startSlotArea.containsMouse ? Theme.fillHover : "transparent")
+                                                        border.width: !root._editingEndTime ? Theme.hairlineWidth : 0
+                                                        border.color: Theme.hairline
+                                                    }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: qsTr("Start")
+                                                        color: !root._editingEndTime ? Theme.textColor : Theme.mutedTextColor
+                                                        font.family: Theme.fontFamily
+                                                        font.pixelSize: Theme.fontSizeMicro
+                                                        font.weight: !root._editingEndTime ? Font.Medium : Font.Normal
+                                                        renderType: Text.QtRendering
+                                                    }
+
+                                                    MouseArea {
+                                                        id: startSlotArea
+
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root._selectClockSlot(false)
+                                                    }
+                                                }
+
+                                                Item {
+                                                    Layout.fillWidth: true
+                                                    Layout.fillHeight: true
+                                                    Layout.preferredWidth: 1
+
+                                                    Rectangle {
+                                                        anchors.fill: parent
+                                                        antialiasing: true
+                                                        radius: Theme.radiusSmall - 2
+                                                        color: root._editingEndTime ? root._popoverBg : (endSlotArea.containsMouse ? Theme.fillHover : "transparent")
+                                                        border.width: root._editingEndTime ? Theme.hairlineWidth : 0
+                                                        border.color: Theme.hairline
+                                                    }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: qsTr("End")
+                                                        color: root._editingEndTime ? Theme.textColor : Theme.mutedTextColor
+                                                        font.family: Theme.fontFamily
+                                                        font.pixelSize: Theme.fontSizeMicro
+                                                        font.weight: root._editingEndTime ? Font.Medium : Font.Normal
+                                                        renderType: Text.QtRendering
+                                                    }
+
+                                                    MouseArea {
+                                                        id: endSlotArea
+
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root._selectClockSlot(true)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    TimeColumns {
+                                        id: rangeTimeCols
+
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        hour: root._activeClockHour
+                                        minute: root._activeClockMinute
+                                        minuteStep: root.minuteStep
+                                        allowEndOfDay: root._editingEndTime
+                                        onTimePicked: (h, m) => root._applyColumnTime(h, m)
+                                    }
+                                }
+                            }
+
+                            Divider {
+                                visible: root.showTime
+                                width: parent.width
+                            }
+
+                            Item {
+                                visible: root.showTime
+                                width: parent.width
+                                height: visible ? 48 : 0
 
                                 RowLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 2
-                                    spacing: 2
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 14
+                                    spacing: 8
 
-                                    Item {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        Layout.preferredWidth: 1
+                                    Input {
+                                        id: startTimeInput
 
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            antialiasing: true
-                                            radius: Theme.radiusSmall - 2
-                                            color: !root._editingEndTime ? root._popoverBg : (startSlotArea.containsMouse ? Theme.fillHover : "transparent")
-                                            border.width: !root._editingEndTime ? Theme.hairlineWidth : 0
-                                            border.color: Theme.hairline
+                                        Layout.preferredWidth: 82
+                                        size: Input.SM
+                                        mono: true
+                                        horizontalAlignment: TextInput.AlignHCenter
+                                        maximumLength: 5
+                                        selectAllOnFocus: true
+                                        placeholderText: "00:00"
+                                        onEditingChanged: {
+                                            if (editing)
+                                                root._selectClockSlot(false);
+                                        }
+                                        onTextEdited: value => {
+                                            const clean = value.replace(/[^0-9:]/g, "").slice(0, 5);
+                                            if (clean !== startTimeInput.text)
+                                                startTimeInput.text = clean;
+                                            root._timeTouched = true;
+                                        }
+                                        onEditingFinished: root._commitStartClock()
+                                        onAccepted: root._handleConfirm()
+                                        Keys.onUpPressed: event => {
+                                            root._stepClock(false, 1);
+                                            event.accepted = true;
+                                        }
+                                        Keys.onDownPressed: event => {
+                                            root._stepClock(false, -1);
+                                            event.accepted = true;
                                         }
 
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: qsTr("Start")
-                                            color: !root._editingEndTime ? Theme.textColor : Theme.mutedTextColor
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSizeMicro
-                                            font.weight: !root._editingEndTime ? Font.Medium : Font.Normal
-                                            renderType: Text.QtRendering
+                                        WheelHandler {
+                                            onWheel: wheel => {
+                                                root._selectClockSlot(false);
+                                                root._stepClock(false, wheel.angleDelta.y < 0 ? -1 : 1);
+                                                wheel.accepted = true;
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        text: "—"
+                                        color: Theme.placeholderTextColor
+                                        font.family: Theme.monoFontFamily
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        renderType: Text.QtRendering
+                                    }
+
+                                    Input {
+                                        id: endTimeInput
+
+                                        Layout.preferredWidth: 82
+                                        size: Input.SM
+                                        mono: true
+                                        horizontalAlignment: TextInput.AlignHCenter
+                                        maximumLength: 5
+                                        selectAllOnFocus: true
+                                        placeholderText: "24:00"
+                                        onEditingChanged: {
+                                            if (editing)
+                                                root._selectClockSlot(true);
+                                        }
+                                        onTextEdited: value => {
+                                            const clean = value.replace(/[^0-9:]/g, "").slice(0, 5);
+                                            if (clean !== endTimeInput.text)
+                                                endTimeInput.text = clean;
+                                            root._timeTouched = true;
+                                        }
+                                        onEditingFinished: root._commitEndClock()
+                                        onAccepted: root._handleConfirm()
+                                        Keys.onUpPressed: event => {
+                                            root._stepClock(true, 1);
+                                            event.accepted = true;
+                                        }
+                                        Keys.onDownPressed: event => {
+                                            root._stepClock(true, -1);
+                                            event.accepted = true;
                                         }
 
-                                        MouseArea {
-                                            id: startSlotArea
-
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root._selectClockSlot(false)
+                                        WheelHandler {
+                                            onWheel: wheel => {
+                                                root._selectClockSlot(true);
+                                                root._stepClock(true, wheel.angleDelta.y < 0 ? -1 : 1);
+                                                wheel.accepted = true;
+                                            }
                                         }
                                     }
 
-                                    Item {
+                                    Text {
                                         Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        Layout.preferredWidth: 1
+                                        text: root._hintText
+                                        color: Theme.placeholderTextColor
+                                        elide: Text.ElideRight
+                                        horizontalAlignment: Text.AlignRight
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSizeMicro
+                                        renderType: Text.QtRendering
+                                    }
 
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            antialiasing: true
-                                            radius: Theme.radiusSmall - 2
-                                            color: root._editingEndTime ? root._popoverBg : (endSlotArea.containsMouse ? Theme.fillHover : "transparent")
-                                            border.width: root._editingEndTime ? Theme.hairlineWidth : 0
-                                            border.color: Theme.hairline
-                                        }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: qsTr("End")
-                                            color: root._editingEndTime ? Theme.textColor : Theme.mutedTextColor
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSizeMicro
-                                            font.weight: root._editingEndTime ? Font.Medium : Font.Normal
-                                            renderType: Text.QtRendering
-                                        }
-
-                                        MouseArea {
-                                            id: endSlotArea
-
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root._selectClockSlot(true)
-                                        }
+                                    Button {
+                                        enabled: root._canApply
+                                        text: qsTr("Apply")
+                                        size: Button.XS
+                                        variant: Button.Primary
+                                        onClicked: root._handleConfirm()
                                     }
                                 }
                             }
-                        }
 
-                        TimeColumns {
-                            id: rangeTimeCols
+                            Item {
+                                visible: !root.showTime
+                                width: parent.width
+                                height: visible ? 28 : 0
 
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            hour: root._activeClockHour
-                            minute: root._activeClockMinute
-                            minuteStep: root.minuteStep
-                            allowEndOfDay: root._editingEndTime
-                            onTimePicked: (h, m) => root._applyColumnTime(h, m)
-                        }
-                    }
-                }
-
-                Divider {
-                    visible: root.showTime
-                    width: parent.width
-                }
-
-                Item {
-                    visible: root.showTime
-                    width: parent.width
-                    height: visible ? 48 : 0
-
-                    RowLayout {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        spacing: 8
-
-                        Input {
-                            id: startTimeInput
-
-                            Layout.preferredWidth: 82
-                            size: Input.SM
-                            mono: true
-                            horizontalAlignment: TextInput.AlignHCenter
-                            maximumLength: 5
-                            selectAllOnFocus: true
-                            placeholderText: "00:00"
-                            onEditingChanged: {
-                                if (editing)
-                                    root._selectClockSlot(false);
-                            }
-                            onTextEdited: value => {
-                                const clean = value.replace(/[^0-9:]/g, "").slice(0, 5);
-                                if (clean !== startTimeInput.text)
-                                    startTimeInput.text = clean;
-                                root._timeTouched = true;
-                            }
-                            onEditingFinished: root._commitStartClock()
-                            onAccepted: root._handleConfirm()
-                            Keys.onUpPressed: event => {
-                                root._stepClock(false, 1);
-                                event.accepted = true;
-                            }
-                            Keys.onDownPressed: event => {
-                                root._stepClock(false, -1);
-                                event.accepted = true;
-                            }
-
-                            WheelHandler {
-                                onWheel: wheel => {
-                                    root._selectClockSlot(false);
-                                    root._stepClock(false, wheel.angleDelta.y < 0 ? -1 : 1);
-                                    wheel.accepted = true;
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 14
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: root._hintText
+                                    color: Theme.placeholderTextColor
+                                    elide: Text.ElideRight
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSizeMicro
+                                    renderType: Text.QtRendering
                                 }
                             }
                         }
-
-                        Text {
-                            text: "—"
-                            color: Theme.placeholderTextColor
-                            font.family: Theme.monoFontFamily
-                            font.pixelSize: Theme.fontSizeSmall
-                            renderType: Text.QtRendering
-                        }
-
-                        Input {
-                            id: endTimeInput
-
-                            Layout.preferredWidth: 82
-                            size: Input.SM
-                            mono: true
-                            horizontalAlignment: TextInput.AlignHCenter
-                            maximumLength: 5
-                            selectAllOnFocus: true
-                            placeholderText: "24:00"
-                            onEditingChanged: {
-                                if (editing)
-                                    root._selectClockSlot(true);
-                            }
-                            onTextEdited: value => {
-                                const clean = value.replace(/[^0-9:]/g, "").slice(0, 5);
-                                if (clean !== endTimeInput.text)
-                                    endTimeInput.text = clean;
-                                root._timeTouched = true;
-                            }
-                            onEditingFinished: root._commitEndClock()
-                            onAccepted: root._handleConfirm()
-                            Keys.onUpPressed: event => {
-                                root._stepClock(true, 1);
-                                event.accepted = true;
-                            }
-                            Keys.onDownPressed: event => {
-                                root._stepClock(true, -1);
-                                event.accepted = true;
-                            }
-
-                            WheelHandler {
-                                onWheel: wheel => {
-                                    root._selectClockSlot(true);
-                                    root._stepClock(true, wheel.angleDelta.y < 0 ? -1 : 1);
-                                    wheel.accepted = true;
-                                }
-                            }
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: root._hintText
-                            color: Theme.placeholderTextColor
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignRight
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeMicro
-                            renderType: Text.QtRendering
-                        }
-
-                        Button {
-                            enabled: root._canApply
-                            text: qsTr("Apply")
-                            size: Button.XS
-                            variant: Button.Primary
-                            onClicked: root._handleConfirm()
-                        }
-                    }
-                }
-
-                Item {
-                    visible: !root.showTime
-                    width: parent.width
-                    height: visible ? 28 : 0
-
-                    Text {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        horizontalAlignment: Text.AlignHCenter
-                        text: root._hintText
-                        color: Theme.placeholderTextColor
-                        elide: Text.ElideRight
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeMicro
-                        renderType: Text.QtRendering
                     }
                 }
             }

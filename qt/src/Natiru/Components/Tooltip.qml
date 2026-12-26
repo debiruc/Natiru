@@ -9,11 +9,12 @@ import Natiru.Core
 Basic.Popup {
     id: root
 
+    // Values match QQuickPopup::TransformOrigin so unqualified N.Tooltip.Bottom/Left/Right never diverge from scoped lookups
     enum Placement {
-        Top,
-        Bottom,
-        Left,
-        Right
+        Top = 1,
+        Left = 3,
+        Right = 5,
+        Bottom = 7
     }
 
     property string text: ""
@@ -24,14 +25,19 @@ Basic.Popup {
     property int offset: 7
     property real maxWidth: 260
 
-    readonly property real _textW: root.text.length > 0
-        ? Math.ceil(Math.min(tipText.contentWidth > 0 ? tipText.contentWidth : tipMetrics.advanceWidth, root.maxWidth))
+    readonly property Item _content: contentLoader.item
+    readonly property Text _tipText: root._content ? root._content.tipTextRef : null
+    readonly property TextMetrics _tipMetrics: root._content ? root._content.tipMetricsRef : null
+    readonly property Item _kbdChip: root._content ? root._content.kbdChipRef : null
+    readonly property real _textW: root.text.length > 0 && root._tipText && root._tipMetrics
+        ? Math.ceil(Math.min(root._tipText.contentWidth > 0 ? root._tipText.contentWidth : root._tipMetrics.advanceWidth, root.maxWidth))
         : 0
-    readonly property real _kbdW: root.shortcut.length > 0 ? kbdChip.implicitWidth : 0
+    readonly property real _kbdW: root.shortcut.length > 0 && root._kbdChip ? root._kbdChip.implicitWidth : 0
     readonly property real _contentW: root._textW + (root._textW > 0 && root._kbdW > 0 ? 8 : 0) + root._kbdW
     readonly property real _contentH: Math.max(
-        root.text.length > 0 ? Math.ceil(tipText.contentHeight > 0 ? tipText.contentHeight : tipMetrics.height) : 0,
-        root._kbdW > 0 ? kbdChip.implicitHeight : 0)
+        root.text.length > 0 && root._tipText && root._tipMetrics
+            ? Math.ceil(root._tipText.contentHeight > 0 ? root._tipText.contentHeight : root._tipMetrics.height) : 0,
+        root._kbdW > 0 && root._kbdChip ? root._kbdChip.implicitHeight : 0)
 
     readonly property int _top: Tooltip.Top
     readonly property int _bottom: Tooltip.Bottom
@@ -175,13 +181,20 @@ Basic.Popup {
         return true;
     }
 
+    property bool _preparing: false
+
     function _positionAndOpen() {
         if (!root.enabled || !root._hasContent)
             return;
-        if (!root._computePosition())
-            return;
-        root._positioned = true;
-        root.open();
+        root._preparing = true;
+        try {
+            if (!root._computePosition())
+                return;
+            root._positioned = true;
+            root.open();
+        } finally {
+            root._preparing = false;
+        }
     }
 
     x: root._baseX + root._slideX
@@ -351,75 +364,110 @@ Basic.Popup {
     }
 
     background: Item {
-        ShadowFrame {
-            anchors.fill: parent
-            radius: Theme.radiusSmall
-        }
-
-        SurfacePlate {
-            id: tipPlate
+        Loader {
+            id: backgroundLoader
 
             anchors.fill: parent
-            fillColor: Theme.isDark
-                ? Theme.mix(Theme.elevatedColor, Theme.textColor, 0.045)
-                : Theme.inverseSurfaceColor
-            borderColor: Theme.isDark
-                ? Theme.mix(Theme.surfaceColor, Theme.textColor, 0.17)
-                : Theme.inverseBorderColor
-            radius: Theme.radiusSmall
-            topSheen: Theme.isDark
+            active: root.visible || root._preparing
+            sourceComponent: backgroundComponent
         }
     }
 
     contentItem: Item {
-        implicitWidth: Math.max(24, root._contentW + 18)
-        implicitHeight: Math.max(24, root._contentH + 10)
+        implicitWidth: contentLoader.item ? contentLoader.item.implicitWidth : 0
+        implicitHeight: contentLoader.item ? contentLoader.item.implicitHeight : 0
 
-        TextMetrics {
-            id: tipMetrics
+        Loader {
+            id: contentLoader
 
-            font: tipText.font
-            text: root.text
+            anchors.fill: parent
+            active: root.visible || root._preparing
+            sourceComponent: contentComponent
         }
+    }
 
-        // Wrapped text sits at fixed maxWidth for layout while the popup hugs its actual contentWidth
-        Text {
-            id: tipText
+    Component {
+        id: backgroundComponent
 
-            x: 9
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.text
-            visible: root.text.length > 0
-            width: Math.ceil(Math.min(tipMetrics.advanceWidth, root.maxWidth))
-            wrapMode: Text.Wrap
-            color: Theme.isDark ? Theme.textColor : Theme.inverseTextColor
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSmall
-            renderType: Text.QtRendering
+        Item {
+            ShadowFrame {
+                anchors.fill: parent
+                radius: Theme.radiusSmall
+            }
+
+            SurfacePlate {
+                id: tipPlate
+
+                anchors.fill: parent
+                fillColor: Theme.isDark
+                    ? Theme.mix(Theme.elevatedColor, Theme.textColor, 0.045)
+                    : Theme.inverseSurfaceColor
+                borderColor: Theme.isDark
+                    ? Theme.mix(Theme.surfaceColor, Theme.textColor, 0.17)
+                    : Theme.inverseBorderColor
+                radius: Theme.radiusSmall
+                topSheen: Theme.isDark
+            }
         }
+    }
 
-        Rectangle {
-            id: kbdChip
+    Component {
+        id: contentComponent
 
-            x: 9 + root._textW + (root._textW > 0 ? 8 : 0)
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.shortcut.length > 0
-            implicitHeight: kbdKeys.implicitHeight + 4
-            implicitWidth: kbdKeys.implicitWidth + 8
-            antialiasing: true
-            radius: 4
-            color: Theme.withAlpha(Theme.inverseTextColor, 0.11)
-            border.width: Theme.hairlineWidth
-            border.color: Theme.withAlpha(Theme.inverseTextColor, 0.12)
+        Item {
+            readonly property alias tipMetricsRef: tipMetrics
+            readonly property alias tipTextRef: tipText
+            readonly property alias kbdChipRef: kbdChip
 
-            Kbd {
-                id: kbdKeys
+            implicitWidth: Math.max(24, root._contentW + 18)
+            implicitHeight: Math.max(24, root._contentH + 10)
 
-                anchors.centerIn: parent
-                size: Kbd.SM
-                text: root.shortcut
-                fillColor: "transparent"
-                textColor: Theme.withAlpha(Theme.inverseTextColor, 0.78)
+            TextMetrics {
+                id: tipMetrics
+
+                font: tipText.font
+                text: root.text
+            }
+
+            // Wrapped text sits at fixed maxWidth for layout while the popup hugs its actual contentWidth
+            Text {
+                id: tipText
+
+                x: 9
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.text
+                visible: root.text.length > 0
+                width: Math.ceil(Math.min(tipMetrics.advanceWidth, root.maxWidth))
+                wrapMode: Text.Wrap
+                color: Theme.isDark ? Theme.textColor : Theme.inverseTextColor
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeSmall
+                renderType: Text.QtRendering
+            }
+
+            Rectangle {
+                id: kbdChip
+
+                x: 9 + root._textW + (root._textW > 0 ? 8 : 0)
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.shortcut.length > 0
+                implicitHeight: kbdKeys.implicitHeight + 4
+                implicitWidth: kbdKeys.implicitWidth + 8
+                antialiasing: true
+                radius: 4
+                color: Theme.withAlpha(Theme.inverseTextColor, 0.11)
+                border.width: Theme.hairlineWidth
+                border.color: Theme.withAlpha(Theme.inverseTextColor, 0.12)
+
+                Kbd {
+                    id: kbdKeys
+
+                    anchors.centerIn: parent
+                    size: Kbd.SM
+                    text: root.shortcut
+                    fillColor: "transparent"
+                    textColor: Theme.withAlpha(Theme.inverseTextColor, 0.78)
+                }
             }
         }
     }

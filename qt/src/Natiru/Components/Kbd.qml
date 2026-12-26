@@ -69,7 +69,6 @@ Item {
             Rectangle {
                 required property string modelData
 
-                anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(root._capMinWidth, Math.ceil(capText.implicitWidth + root._hPad * 2))
                 height: root._capHeight
                 radius: root._radius

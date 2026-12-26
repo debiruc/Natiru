@@ -517,19 +517,27 @@ Basic.Popup {
     }
 
     background: Item {
-        ShadowFrame {
+        Loader {
             anchors.fill: parent
-            radius: Theme.radiusMedium
-        }
+            active: root.visible
+            sourceComponent: Component {
+                Item {
+                    ShadowFrame {
+                        anchors.fill: parent
+                        radius: Theme.radiusMedium
+                    }
 
-        SurfacePlate {
-            id: menuPlate
+                    SurfacePlate {
+                        id: menuPlate
 
-            anchors.fill: parent
-            fillColor: Theme.isDark ? Theme.elevatedColor : Theme.surfaceColor
-            borderColor: Theme.hairline
-            radius: Theme.radiusMedium
-            topSheen: Theme.isDark
+                        anchors.fill: parent
+                        fillColor: Theme.isDark ? Theme.elevatedColor : Theme.surfaceColor
+                        borderColor: Theme.hairline
+                        radius: Theme.radiusMedium
+                        topSheen: Theme.isDark
+                    }
+                }
+            }
         }
     }
 
