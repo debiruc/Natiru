@@ -13,6 +13,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 u_radii;         // x: bottomRight, y: topRight, z: bottomLeft, w: topLeft
     vec4 u_borderWidths;  // x: left, y: top, z: right, w: bottom (logical px, 0 hides edge)
     vec4 u_fillColor;     // premultiplied RGBA
+    vec4 u_overlayColor;  // premultiplied RGBA (alpha == 0 disables overlay)
     vec4 u_borderColor;   // premultiplied RGBA
     vec4 u_sheenColor;    // premultiplied RGBA (alpha == 0 disables sheen)
     float u_dpr;
@@ -54,7 +55,12 @@ void main()
     float bB = u_borderWidths.w;
     bool hasBorder = (bL + bT + bR + bB) > 0.0 && u_borderColor.a > 0.001;
 
-    vec4 bodyColor = u_fillColor;
+    // Source-over interaction tint composited into the same SDF pass so it inherits exact rounded corners and group edges
+    vec4 baseFill = u_overlayColor.a > 0.001
+        ? (u_overlayColor + u_fillColor * (1.0 - u_overlayColor.a))
+        : u_fillColor;
+
+    vec4 bodyColor = baseFill;
     float innerMask = 1.0;
 
     if (hasBorder) {
@@ -75,8 +81,8 @@ void main()
         innerMask = 1.0 - smoothstep(-aa * 0.5, aa * 0.5, innerDist);
 
         // Composite translucent hairlines over the plate fill so solid surfaces never punch transparent seams
-        vec4 rimColor = u_borderColor + u_fillColor * (1.0 - u_borderColor.a);
-        bodyColor = mix(rimColor, u_fillColor, innerMask);
+        vec4 rimColor = u_borderColor + baseFill * (1.0 - u_borderColor.a);
+        bodyColor = mix(rimColor, baseFill, innerMask);
     }
 
     if (u_sheenColor.a > 0.001) {

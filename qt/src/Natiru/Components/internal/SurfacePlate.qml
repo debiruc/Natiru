@@ -10,6 +10,8 @@ Item {
     id: root
 
     property color fillColor: Theme.surfaceColor
+    /* Interaction tint composited source-over on top of fillColor inside the same SDF pass; alpha 0 disables it */
+    property color overlayColor: Theme.withAlpha(Theme.textColor, 0)
     property color borderColor: Theme.hairline
     property real borderWidth: Theme.hairlineWidth
     property bool showBorder: true
@@ -30,9 +32,18 @@ Item {
     property bool drawLeft: true
 
     property color _animFill: root.fillColor
+    property color _animOverlay: root.overlayColor
     property color _animBorder: root.borderColor
 
     Behavior on _animFill {
+        enabled: !Theme.paletteTransitioning
+        ColorAnimation {
+            duration: Theme.durationFast
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    Behavior on _animOverlay {
         enabled: !Theme.paletteTransitioning
         ColorAnimation {
             duration: Theme.durationFast
@@ -82,6 +93,7 @@ Item {
             root.drawBottom ? root._bw : 0
         )
         property color u_fillColor: root._animFill
+        property color u_overlayColor: root._animOverlay
         property color u_borderColor: root._animBorder
         property color u_sheenColor: root._sheenActive ? root.sheenColor : "transparent"
         property real u_dpr: root._dpr
@@ -98,5 +110,16 @@ Item {
         bottomLeftRadius: root._rBL
         border.width: root._hasBorder ? root.borderWidth : 0
         border.color: root._animBorder
+
+        Rectangle {
+            anchors.fill: parent
+            visible: root._animOverlay.a > 0.001
+            antialiasing: true
+            color: root._animOverlay
+            topLeftRadius: parent.topLeftRadius
+            topRightRadius: parent.topRightRadius
+            bottomRightRadius: parent.bottomRightRadius
+            bottomLeftRadius: parent.bottomLeftRadius
+        }
     }
 }

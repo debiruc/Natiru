@@ -59,36 +59,42 @@ Basic.Button {
         : (root.radius >= 0 ? root.radius
            : (root.size === Button.MD || root.size === Button.LG ? Theme.radiusMedium : Theme.radiusSmall))
 
+    // Resting surface only; interaction feedback layers through overlayColor over the same plate
     property color fillColor: {
-        if (d.isLink)
-            return "transparent";
-        if (d.isPrimary) {
-            if (root.interactive && root.pressed)
-                return Theme.accentPressedColor;
-            return root.interactive && root.hovered ? Theme.accentHoverColor : Theme.accentColor;
-        }
-        if (d.isDanger) {
-            if (root.interactive && root.pressed)
-                return Theme.dangerPressedColor;
-            return root.interactive && root.hovered ? Theme.dangerHoverColor : Theme.dangerColor;
-        }
+        if (d.isLink || d.isOutline || d.isGhost)
+            return Theme.withAlpha(Theme.surfaceColor, 0);
+        if (d.isPrimary)
+            return Theme.accentColor;
+        if (d.isDanger)
+            return Theme.dangerColor;
         if (d.activeChecked)
-            return d.checkedFill;
-        if (d.isOutline || d.isGhost) {
-            if (root.interactive && root.pressed)
-                return Theme.fillPressed;
-            return root.interactive && root.hovered ? Theme.fillHover : "transparent";
+            return Theme.fillHover;
+        return Theme.fillFaint;
+    }
+
+    // Interaction tint composited over fillColor; transparent endpoints share the target hue so color animations never flash grey
+    property color overlayColor: {
+        if (d.isLink || !root.interactive)
+            return Theme.withAlpha(Theme.textColor, 0);
+        if (d.isPrimary || d.isDanger) {
+            if (root.pressed)
+                return Theme.withAlpha("#000000", 0.14);
+            if (root.hovered)
+                return Theme.withAlpha("#FFFFFF", 0.10);
+            return Theme.withAlpha("#FFFFFF", 0);
         }
-        if (root.interactive && root.pressed)
+        if (root.pressed)
             return Theme.fillPressed;
-        return root.interactive && root.hovered ? Theme.fillHover : Theme.fillFaint;
+        if (root.hovered)
+            return Theme.fillHover;
+        return Theme.withAlpha(Theme.textColor, 0);
     }
 
     property color borderColor: {
         if (d.isLink || d.isGhost)
-            return "transparent";
+            return Theme.withAlpha(Theme.hairline, 0);
         if (d.isPrimary || d.isDanger)
-            return Theme.isDark ? Theme.topHighlight : "transparent";
+            return Theme.isDark ? Theme.topHighlight : Theme.withAlpha(Theme.hairline, 0);
         if (d.isOutline)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.13 : 0.15);
         return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.08 : 0.10);
@@ -189,9 +195,6 @@ Basic.Button {
         readonly property bool allFlat: (d.flatLeft && d.flatRight) || (d.flatTop && d.flatBottom)
         readonly property real effectiveRadius: d.allFlat ? 0 : root.baseRadius
         readonly property real ringRadius: d.effectiveRadius > 0 ? d.effectiveRadius + 2 : 2
-        readonly property color checkedFill: root.interactive && root.pressed
-            ? Theme.fillPressed
-            : Theme.fillHover
     }
 
     Behavior on scale {
@@ -261,6 +264,7 @@ Basic.Button {
             anchors.fill: parent
             visible: !d.isLink
             fillColor: root.fillColor
+            overlayColor: root.overlayColor
             borderColor: root.borderColor
             radius: root.baseRadius
             flatLeft: d.flatLeft
