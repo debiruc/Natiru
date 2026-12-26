@@ -69,6 +69,7 @@ ColumnLayout {
                 N.TabBar {
                     Layout.fillWidth: true
                     variant: N.TabBar.Line
+                    showLineRail: true
                     currentIndex: 0
 
                     N.Tab { text: qsTr("Messages"); iconCode: Lucide.MessageSquare; badge: "12" }
@@ -149,6 +150,7 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignTop
                     orientation: Qt.Vertical
                     variant: N.TabBar.Line
+                    showLineRail: true
                     indicatorSide: N.TabBar.Leading
                     size: N.TabBar.MD
                     currentValue: "general"

@@ -35,6 +35,9 @@ Item {
     property bool controlled: false
     property bool equalWidth: false
     property bool accentIndicator: false
+    property bool showLineRail: false
+    // Line indicator width as a fraction of the active tab width; clamped to (0, 1] and centered in the tab
+    property real indicatorWidthFactor: 1.0
     property real radius: -1
 
     default property alias content: tabFlow.data
@@ -106,6 +109,7 @@ Item {
         // Equal-width cells and the vertical strip stretch every Tab across its GridLayout track
         tab.Layout.fillWidth = root._vertical || root.equalWidth;
         tab.Layout.preferredWidth = (!root._vertical && root.equalWidth) ? 1 : -1;
+        tab.Layout.fillHeight = !root._vertical && root._isLine;
     }
 
     function _syncTabs() {
@@ -231,8 +235,8 @@ Item {
     Component.onDestruction: {
         root._destroyed = true;
         for (let i = 0; i < root._watched.length; ++i) {
-            const tab = root._watched[i];
-            if (tab)
+            const tab = root._watched[i] as Tab;
+            if (tab && tab.visibleChanged)
                 tab.visibleChanged.disconnect(root._syncTabs);
         }
         root._watched = [];
@@ -286,7 +290,7 @@ Item {
 
     // Subtle full-span divider rail for Line variant (bottom when horizontal, left or right when vertical)
     Rectangle {
-        visible: root._isLine
+        visible: root._isLine && root.showLineRail
         x: root._vertical ? (root.indicatorSide === TabBar.Trailing ? root.width - width : 0) : 0
         y: root._vertical ? 0 : root.height - height
         width: root._vertical ? Theme.hairlineWidth : root.width
@@ -315,18 +319,21 @@ Item {
             }
         }
 
+        readonly property real lineWidthFactor: Math.max(0.1, Math.min(1.0, root.indicatorWidthFactor))
+        readonly property real lineTargetW: glider.targetW * glider.lineWidthFactor
+
         z: root._isLine ? 2 : 0
         visible: glider.targetW > 0 && glider.targetH > 0
         x: root._isLine
             ? (root._vertical
                ? (root.indicatorSide === TabBar.Trailing ? root.width - 2 : 0)
-               : glider.targetX)
+               : glider.targetX + (glider.targetW - glider.lineTargetW) * 0.5)
             : glider.targetX
         y: root._isLine
             ? (root._vertical ? glider.targetY + 4 : root.height - 2)
             : glider.targetY
         width: root._isLine
-            ? (root._vertical ? 2 : glider.targetW)
+            ? (root._vertical ? 2 : glider.lineTargetW)
             : glider.targetW
         height: root._isLine
             ? (root._vertical ? Math.max(8, glider.targetH - 8) : 2)
