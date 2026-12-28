@@ -319,7 +319,7 @@ FocusScope {
             && (root.multiple
                 ? root._isValueSelected(root._valueOf(entryRow.entry, entryRow.modelIndex))
                 : (entryRow.modelIndex === root._effectiveIndex))
-        readonly property bool itemHighlighted: !entryRow.isGroup && !entryRow.itemDisabled
+        readonly property bool itemHighlighted: root !== null && !entryRow.isGroup && !entryRow.itemDisabled
             && entryRow.index === root._highlightedRow
         readonly property bool hasItemIcon: entryRow.hasIcon
         readonly property string itemLabel: entryRow.label
@@ -536,12 +536,18 @@ FocusScope {
             enabled: visible
             hoverEnabled: true
             cursorShape: visible ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onEntered: root._highlightedRow = entryRow.index
+            onEntered: {
+                if (root)
+                    root._highlightedRow = entryRow.index;
+            }
             onExited: {
-                if (root._highlightedRow === entryRow.index)
+                if (root && root._highlightedRow === entryRow.index)
                     root._highlightedRow = -1;
             }
-            onClicked: root._activateRow(entryRow.index)
+            onClicked: {
+                if (root)
+                    root._activateRow(entryRow.index);
+            }
         }
 
         /* Custom delegates mount above the row hit area; Repeater owns their lifecycle */
