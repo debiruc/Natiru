@@ -75,7 +75,11 @@ def derive_palette(data: dict, mode_name: str, accent_spec: dict) -> dict[str, R
     danger = parse_hex(sem["danger"])
     info = parse_hex(sem["info"])
 
-    elevated = mix(surface, white, mode["elevatedMix"]) if is_dark else surface
+    elevated = (
+        parse_hex(mode["elevated"])
+        if "elevated" in mode
+        else (mix(surface, white, mode["elevatedMix"]) if is_dark else surface)
+    )
 
     return {
         "canvas": canvas,
