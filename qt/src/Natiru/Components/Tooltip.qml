@@ -44,7 +44,8 @@ Basic.Popup {
     readonly property int _left: Tooltip.Left
     readonly property int _right: Tooltip.Right
     readonly property bool _hasContent: root.text.length > 0 || root.shortcut.length > 0
-    readonly property Item _anchor: root.target ? root.target : root._declaredParent
+    // Guard against callers binding `target: parent`, which re-evaluates to Overlay.overlay once reparented
+    readonly property Item _anchor: (root.target && root.target !== Basic.Overlay.overlay) ? root.target : root._declaredParent
 
     property Item _declaredParent: null
     property HoverHandler _hoverHandler: null
@@ -218,7 +219,7 @@ Basic.Popup {
     }
 
     Component.onCompleted: {
-        if (!root.target && root.parent && root.parent !== Basic.Overlay.overlay)
+        if (root.parent && root.parent !== Basic.Overlay.overlay)
             root._declaredParent = root.parent;
         root._attachHover();
     }
@@ -228,7 +229,11 @@ Basic.Popup {
         root._detachHover();
     }
 
-    onTargetChanged: root._attachHover()
+    onTargetChanged: {
+        if (root.target === Basic.Overlay.overlay)
+            return;
+        root._attachHover();
+    }
     onEnabledChanged: {
         if (!root.enabled)
             root.hideNow();
