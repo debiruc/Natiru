@@ -41,6 +41,18 @@ FocusScope {
 
     readonly property bool popupOpen: root._popupOpen
     readonly property int count: root.model ? root.model.length : 0
+
+    // Group-splicing contract shared with Input, Button, and ButtonGroupText
+    readonly property string natiruGroupSlot: "input"
+    property bool _inGroup: false
+    property bool _flatLeft: false
+    property bool _flatRight: false
+    property bool _flatTop: false
+    property bool _flatBottom: false
+    property bool _hideLeftBorder: false
+    property bool _hideRightBorder: false
+    property bool _hideTopBorder: false
+    property bool _hideBottomBorder: false
     readonly property int _effectiveIndex: {
         if (root.controlled && root.currentValue !== undefined) {
             const len = root._modelCount();
@@ -531,7 +543,10 @@ FocusScope {
         hovered: root.hovered
         invalid: root.invalid
         readOnly: false
+        inGroup: root._inGroup
     }
+
+    readonly property bool _emphasizedBorder: chrome.emphasizedBorder
 
     // Public visual surface: subclasses override these 1-3 properties to restyle the trigger box
     property color fillColor: chrome.fillColor
@@ -541,6 +556,7 @@ FocusScope {
     implicitWidth: 220
     implicitHeight: root.targetHeight
     opacity: root.enabled ? 1.0 : Theme.disabledOpacity
+    z: root._inGroup ? ((root.focused || root._popupOpen) ? 3 : (root.invalid ? 2 : (root.hovered ? 1 : 0))) : 0
     Accessible.role: Accessible.ComboBox
     Accessible.name: root.currentLabel.length > 0 ? root.currentLabel : root.placeholderText
 
@@ -654,6 +670,14 @@ FocusScope {
             borderColor: root.borderColor
             radius: root.baseRadius
             topSheen: chrome.showTopSheen
+            flatLeft: root._flatLeft
+            flatRight: root._flatRight
+            flatTop: root._flatTop
+            flatBottom: root._flatBottom
+            drawTop: !root._hideTopBorder || root._emphasizedBorder
+            drawRight: !root._hideRightBorder || root._emphasizedBorder
+            drawBottom: !root._hideBottomBorder || root._emphasizedBorder
+            drawLeft: !root._hideLeftBorder || root._emphasizedBorder
         }
 
         MouseArea {

@@ -74,8 +74,10 @@ QtObject {
             if (!Theme.isDark)
                 return Theme.surfaceColor;
             if (root.focused)
-                return Theme.withAlpha(Theme.textColor, 0.035);
-            return root.hovered ? Theme.fillFaint : "transparent";
+                return Theme.mix(Theme.canvasColor, Theme.textColor, 0.04);
+            return root.hovered
+                ? Theme.mix(Theme.canvasColor, Theme.textColor, 0.025)
+                : Theme.canvasColor;
         }
         if (Theme.isDark) {
             if (root.focused)

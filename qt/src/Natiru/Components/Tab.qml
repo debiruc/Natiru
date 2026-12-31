@@ -59,7 +59,9 @@ Basic.AbstractButton {
     implicitHeight: d.cellHeight
     implicitWidth: d.iconOnly
         ? d.cellHeight
-        : Math.max(d.cellHeight, root.implicitContentWidth + d.hPad * 2)
+        : (d.isHorizontalLine
+           ? root.implicitContentWidth
+           : Math.max(d.cellHeight, root.implicitContentWidth + d.hPad * 2))
     padding: 0
     leftInset: 0
     rightInset: 0
@@ -98,11 +100,12 @@ Basic.AbstractButton {
         readonly property bool hasBadge: root.badge.length > 0
         readonly property bool iconOnly: d.hasIcon && !d.hasText && !d.hasBadge && !d.vertical
 
+        readonly property bool isHorizontalLine: d.barVariant === TabBar.Line && !d.vertical
         readonly property int cellHeight: d.bar ? d.bar._cellHeight : 28
         readonly property int fontSize: d.barSize === TabBar.LG ? Theme.fontSizeBase
             : (d.barSize === TabBar.SM ? Theme.fontSizeSmall : Theme.fontSizeMedium)
         readonly property int iconSize: d.barSize === TabBar.LG ? 15 : (d.barSize === TabBar.SM ? 13 : 14)
-        readonly property int hPad: d.barSize === TabBar.LG ? 14 : (d.barSize === TabBar.SM ? 9 : 11)
+        readonly property int hPad: d.isHorizontalLine ? 0 : (d.barSize === TabBar.LG ? 14 : (d.barSize === TabBar.SM ? 9 : 11))
         readonly property int gap: d.barSize === TabBar.SM ? 5 : 6
     }
 
