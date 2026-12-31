@@ -11,9 +11,28 @@ Native UI component library for **Qt Quick** (with a shared design-token pipelin
 
 ## Quick Start
 
-```cmake
-add_subdirectory(path/to/Natiru)
+Configure Qt after `project()` and before creating the application target. Merge these settings with any existing Qt setup.
 
+```cmake
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickShapes)
+qt_standard_project_setup(REQUIRES 6.8)
+set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
+```
+
+Choose a `qt-vX.Y.Z` tag under [Releases](https://github.com/debiruc/Natiru/releases) and copy its `FetchContent` snippet. The template below takes the URL and SHA-256 from that release. Select `natiru-qt-X.Y.Z.tar.gz`. GitHub's automatic Source code archives include the entire repository.
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(Natiru
+    URL "${NATIRU_URL}"
+    URL_HASH "SHA256=${NATIRU_SHA256}"
+)
+FetchContent_MakeAvailable(Natiru)
+```
+
+For offline builds, replace the `FetchContent` block with `add_subdirectory(path/to/Natiru)` pointing to the extracted root containing `CMakeLists.txt`. Link the required modules after creating the app target.
+
+```cmake
 target_link_libraries(my_app PRIVATE
     Qt6::Quick
     Natiru::UI       # Natiru.Core + Natiru.Components
@@ -76,7 +95,7 @@ Window {
 
 - **Actions:** `Button`, `ButtonGroup`, `ButtonGroupText`, `ButtonGroupSeparator`
 - **Inputs:** `Input`, `TextArea`, `Label`, `Select`, `Combobox`, `Checkbox`, `Radio`, `RadioGroup`, `Toggle`, `Slider`, `DatePicker`, `DateRangePicker`
-- **Layout & Nav:** `Surface`, `Card`, `Divider`, `TabBar`, `Tab`, `Accordion`, `AccordionItem`, `Pagination`, `Sidebar`, `SidebarHeader`, `SidebarContent`, `SidebarFooter`, `SidebarGroup`, `SidebarItem`, `SidebarTrigger`, `ScrollRail`, `SmoothWheelHandler`
+- **Layout & Nav:** `Surface`, `Card`, `AnimatedGrid`, `Divider`, `TabBar`, `Tab`, `Accordion`, `AccordionItem`, `Pagination`, `Sidebar`, `SidebarHeader`, `SidebarContent`, `SidebarFooter`, `SidebarGroup`, `SidebarItem`, `SidebarTrigger`, `ScrollRail`, `SmoothWheelHandler`
 - **Data:** `Table`, `TableColumn`, `Avatar`, `AvatarGroup`, `Attachment`, `AttachmentGroup`, `Badge`, `Kbd`, `Icon`
 - **Overlays & Feedback:** `Modal`, `ConfirmDialog`, `Popover`, `Menu`, `MenuItem`, `MenuSection`, `MenuSeparator`, `Tooltip`, `ToastHost`, `Toast`, `Toasts`, `Progress`, `Spinner`, `Skeleton`, `ShimmerText`
 

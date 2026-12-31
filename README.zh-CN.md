@@ -11,9 +11,28 @@
 
 ## 快速上手
 
-```cmake
-add_subdirectory(path/to/Natiru)
+在应用顶层的 `project()` 之后、创建应用目标之前配置 Qt。已有项目合并到现有设置中。
 
+```cmake
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickShapes)
+qt_standard_project_setup(REQUIRES 6.8)
+set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
+```
+
+从 [Qt 发布页](https://github.com/debiruc/Natiru/releases) 选择 `qt-vX.Y.Z` 版本，复制该版本的 `FetchContent` 片段。以下模板的两个变量分别使用发布页的源码包 URL 和 SHA-256 值。请选用 `natiru-qt-X.Y.Z.tar.gz`，GitHub 自动生成的 Source code 包含整个仓库。
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(Natiru
+    URL "${NATIRU_URL}"
+    URL_HASH "SHA256=${NATIRU_SHA256}"
+)
+FetchContent_MakeAvailable(Natiru)
+```
+
+离线使用时，将上面的 `FetchContent` 部分替换为 `add_subdirectory(path/to/Natiru)`，路径指向解压后含根 `CMakeLists.txt` 的目录。创建应用目标后链接所需模块。
+
+```cmake
 target_link_libraries(my_app PRIVATE
     Qt6::Quick
     Natiru::UI       # Natiru.Core + Natiru.Components
@@ -76,7 +95,7 @@ Window {
 
 - **操作：** `Button`、`ButtonGroup`、`ButtonGroupText`、`ButtonGroupSeparator`
 - **表单与输入：** `Input`、`TextArea`、`Label`、`Select`、`Combobox`、`Checkbox`、`Radio`、`RadioGroup`、`Toggle`、`Slider`、`DatePicker`、`DateRangePicker`
-- **布局与导航：** `Surface`、`Card`、`Divider`、`TabBar`、`Tab`、`Accordion`、`AccordionItem`、`Pagination`、`Sidebar`、`SidebarHeader`、`SidebarContent`、`SidebarFooter`、`SidebarGroup`、`SidebarItem`、`SidebarTrigger`、`ScrollRail`、`SmoothWheelHandler`
+- **布局与导航：** `Surface`、`Card`、`AnimatedGrid`、`Divider`、`TabBar`、`Tab`、`Accordion`、`AccordionItem`、`Pagination`、`Sidebar`、`SidebarHeader`、`SidebarContent`、`SidebarFooter`、`SidebarGroup`、`SidebarItem`、`SidebarTrigger`、`ScrollRail`、`SmoothWheelHandler`
 - **数据展示：** `Table`、`TableColumn`、`Avatar`、`AvatarGroup`、`Attachment`、`AttachmentGroup`、`Badge`、`Kbd`、`Icon`
 - **浮层与反馈：** `Modal`、`ConfirmDialog`、`Popover`、`Menu`、`MenuItem`、`MenuSection`、`MenuSeparator`、`Tooltip`、`ToastHost`、`Toast`、`Toasts`、`Progress`、`Spinner`、`Skeleton`、`ShimmerText`
 

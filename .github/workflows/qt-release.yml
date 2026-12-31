@@ -1,0 +1,103 @@
+name: Qt source package
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'CMakeLists.txt'
+      - 'qt/**'
+      - 'shared/**'
+      - 'tests/qt-consumer/**'
+      - 'tools/package_qt.py'
+      - '.github/workflows/qt-release.yml'
+  push:
+    branches: ['ci/**']
+    tags: ['qt-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check generated headers
+        run: |
+          python3 shared/gen_tokens.py
+          python3 shared/gen_icons.py
+          git diff --exit-code -- qt/src
+      - name: Package committed Qt sources
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            python3 tools/package_qt.py --tag "$GITHUB_REF_NAME"
+          else
+            python3 tools/package_qt.py
+          fi
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          modules: 'qtshadertools'
+      - name: Build, lint and run an external consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=("$PWD"/build/dist/natiru-qt-*.tar.gz)
+          cmake -S tests/qt-consumer -B build/consumer -DCMAKE_BUILD_TYPE=Release \
+            -DNATIRU_ARCHIVE="${archive[0]}"
+          cmake --build build/consumer --parallel 2
+          cmake --build build/consumer --target all_qmllint 2>&1 | tee build/lint.log
+          if grep -Ei '(^|[[:space:]])(warning|error):' build/lint.log; then exit 1; fi
+          ctest --test-dir build/consumer --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natiru-qt
+          path: build/dist/natiru-qt-*.tar.gz*
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/qt-v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: natiru-qt
+      - name: Publish the verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#qt-v}"
+          archive="natiru-qt-$version.tar.gz"
+          sha256sum --check "$archive.sha256"
+          sha="$(cut -d ' ' -f 1 "$archive.sha256")"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$archive"
+          cat > notes.md <<EOF
+          For a C++17 Qt Quick application, place this after project() and before creating the app target.
+
+          ~~~cmake
+          find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickShapes)
+          qt_standard_project_setup(REQUIRES 6.8)
+          set(QT_QML_OUTPUT_DIRECTORY "\${CMAKE_BINARY_DIR}/qml")
+
+          include(FetchContent)
+          FetchContent_Declare(Natiru
+              URL "$url"
+              URL_HASH SHA256=$sha
+          )
+          FetchContent_MakeAvailable(Natiru)
+          ~~~
+
+          Link the application after creating its target. Replace my_app with your target name.
+
+          ~~~cmake
+          target_link_libraries(my_app PRIVATE Qt6::Quick Natiru::UI)
+          ~~~
+          EOF
+          gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Natiru Qt $version" --notes-file notes.md
