@@ -25,7 +25,13 @@ Basic.Popup {
     property int offset: 7
     property real maxWidth: 260
 
-    readonly property Item _content: contentLoader.item
+    component TipContent: Item {
+        required property TextMetrics tipMetricsRef
+        required property Text tipTextRef
+        required property Item kbdChipRef
+    }
+
+    readonly property TipContent _content: contentLoader.status === Loader.Ready ? contentLoader.item as TipContent : null
     readonly property Text _tipText: root._content ? root._content.tipTextRef : null
     readonly property TextMetrics _tipMetrics: root._content ? root._content.tipMetricsRef : null
     readonly property Item _kbdChip: root._content ? root._content.kbdChipRef : null
@@ -239,8 +245,11 @@ Basic.Popup {
             root.hideNow();
     }
     onAboutToShow: {
-        if (!root._positioned)
+        if (!root._positioned) {
+            root._preparing = true;
             root._computePosition();
+            root._preparing = false;
+        }
     }
     onClosed: {
         root._instantHide = false;
@@ -379,8 +388,8 @@ Basic.Popup {
     }
 
     contentItem: Item {
-        implicitWidth: contentLoader.item ? contentLoader.item.implicitWidth : 0
-        implicitHeight: contentLoader.item ? contentLoader.item.implicitHeight : 0
+        implicitWidth: root._content ? root._content.implicitWidth : 0
+        implicitHeight: root._content ? root._content.implicitHeight : 0
 
         Loader {
             id: contentLoader
@@ -419,10 +428,10 @@ Basic.Popup {
     Component {
         id: contentComponent
 
-        Item {
-            readonly property alias tipMetricsRef: tipMetrics
-            readonly property alias tipTextRef: tipText
-            readonly property alias kbdChipRef: kbdChip
+        TipContent {
+            tipMetricsRef: tipMetrics
+            tipTextRef: tipText
+            kbdChipRef: kbdChip
 
             implicitWidth: Math.max(24, root._contentW + 18)
             implicitHeight: Math.max(24, root._contentH + 10)

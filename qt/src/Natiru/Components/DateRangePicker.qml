@@ -165,13 +165,20 @@ Item {
         root.closePicker();
     }
 
-    readonly property Item _body: popBodyLoader.item
-    readonly property Item _calendarPanel: root._body ? root._body.calendarPanelRef : null
-    readonly property Item _timeCols: root._body ? root._body.rangeTimeColsRef : null
-    readonly property Item _startTimeInput: root._body ? root._body.startTimeInputRef : null
-    readonly property Item _endTimeInput: root._body ? root._body.endTimeInputRef : null
-    readonly property Item _recentInput: root._body ? root._body.recentInputRef : null
-    readonly property Item _popColumn: root._body ? root._body.popColumnRef : null
+    component PickerBody: Item {
+        required property CalendarPanel calendarPanelRef
+        required property TimeColumns rangeTimeColsRef
+        required property Input startTimeInputRef
+        required property Input endTimeInputRef
+        required property Input recentInputRef
+    }
+
+    readonly property PickerBody _body: popBodyLoader.status === Loader.Ready ? popBodyLoader.item as PickerBody : null
+    readonly property CalendarPanel _calendarPanel: root._body ? root._body.calendarPanelRef : null
+    readonly property TimeColumns _timeCols: root._body ? root._body.rangeTimeColsRef : null
+    readonly property Input _startTimeInput: root._body ? root._body.startTimeInputRef : null
+    readonly property Input _endTimeInput: root._body ? root._body.endTimeInputRef : null
+    readonly property Input _recentInput: root._body ? root._body.recentInputRef : null
     property bool _popupPriming: false
 
     function openPicker() {
@@ -394,7 +401,7 @@ Item {
         popover.parent = overlay;
 
         const w = root._popoverWidth;
-        const h = Math.max(240, root._popColumn ? root._popColumn.implicitHeight : 0);
+        const h = Math.max(240, root._body ? root._body.implicitHeight : 0);
         const pos = anchor.mapToItem(overlay, 0, 0);
         const margin = 8;
         const gap = 6;
@@ -670,7 +677,7 @@ Item {
         x: root._baseX
         y: root._baseY + root._slideY
         width: root._popoverWidth
-        height: root._popColumn ? root._popColumn.implicitHeight : 0
+        height: root._body ? root._body.implicitHeight : 0
         padding: 0
         modal: false
         focus: true
@@ -789,28 +796,25 @@ Item {
         }
 
         contentItem: Item {
-            implicitWidth: popBodyLoader.item ? popBodyLoader.item.implicitWidth : root._popoverWidth
-            implicitHeight: popBodyLoader.item ? popBodyLoader.item.implicitHeight : 0
+            implicitWidth: root._body ? root._body.implicitWidth : root._popoverWidth
+            implicitHeight: root._body ? root._body.implicitHeight : 0
 
             Loader {
                 id: popBodyLoader
 
                 anchors.fill: parent
+                focus: true
                 active: popover.visible || root._popupPriming
                 sourceComponent: Component {
-                    Item {
-                        id: popBody
-
+                    PickerBody {
                         focus: true
                         implicitWidth: root._popoverWidth
                         implicitHeight: popColumn ? popColumn.implicitHeight : 0
-
-                        readonly property alias popColumnRef: popColumn
-                        readonly property alias calendarPanelRef: calendarPanel
-                        readonly property alias rangeTimeColsRef: rangeTimeCols
-                        readonly property alias startTimeInputRef: startTimeInput
-                        readonly property alias endTimeInputRef: endTimeInput
-                        readonly property alias recentInputRef: recentInput
+                        calendarPanelRef: calendarPanel
+                        rangeTimeColsRef: rangeTimeCols
+                        startTimeInputRef: startTimeInput
+                        endTimeInputRef: endTimeInput
+                        recentInputRef: recentInput
 
                         Keys.onEscapePressed: event => {
                             root.closePicker();

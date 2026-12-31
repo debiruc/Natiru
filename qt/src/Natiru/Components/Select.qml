@@ -72,12 +72,14 @@ FocusScope {
     property bool _keyboardFocus: false
     property bool _suppressNextToggle: false
     property bool _closingInternally: false
+    readonly property PopupBody _popupBody: popupBodyLoader.status === Loader.Ready ? popupBodyLoader.item as PopupBody : null
     property bool _popupPriming: false
 
     function open() {
         if (!root.enabled || root.count === 0)
             return;
         root._suppressNextToggle = false;
+        root._keyboardFocus = trigger.visualFocus;
         root._popupPriming = true;
         try {
             root._positionPopup();
@@ -272,8 +274,8 @@ FocusScope {
     function _positionPopup() {
         const win = root.Window.window;
         const overlay = Basic.Overlay.overlay;
-        const body = popupBodyLoader.item;
-        const listColH = body ? body.listColHeight : 0;
+        const body = root._popupBody;
+        const listColH = body ? body.listColumn.implicitHeight : 0;
         const estH = Math.min(root.maxPopupHeight, Math.max(40, listColH > 0 ? listColH + 10 : root.count * 34 + 10));
         if (!win || !overlay) {
             popup.parent = root;
@@ -321,6 +323,13 @@ FocusScope {
         return out;
     }
 
+    component PopupBody: Item {
+        required property Column listColumn
+        required property Repeater rows
+        required property Flickable flick
+        required property SmoothWheelHandler wheel
+    }
+
     component OptionRow: Item {
         id: optionRow
 
@@ -340,7 +349,7 @@ FocusScope {
         readonly property bool hasCustom: root.optionDelegate !== null
         property Item custom: null
 
-        width: popupBodyLoader.item ? popupBodyLoader.item.rowWidth : 0
+        width: root._popupBody ? root._popupBody.listColumn.width : 0
         height: optionRow.hasCustom
             ? (optionRow.custom !== null ? optionRow.custom.implicitHeight : 0)
             : (optionRow.desc.length > 0 ? 44 : 30)
@@ -467,11 +476,11 @@ FocusScope {
     }
 
     function _ensureHighlightedVisible() {
-        const body = popupBodyLoader.item;
+        const body = root._popupBody;
         if (!body)
             return;
-        const repeater = body.optionRepeater;
-        const flick = body.popupFlick;
+        const repeater = body.rows;
+        const flick = body.flick;
         if (root._highlightedIndex < 0 || root._highlightedIndex >= repeater.count)
             return;
         const row = repeater.itemAt(root._highlightedIndex);
@@ -479,15 +488,15 @@ FocusScope {
             return;
         const maxY = Math.max(0, flick.contentHeight - flick.height);
         if (row.y < flick.contentY) {
-            body.popupWheel.stop();
+            body.wheel.stop();
             flick.contentY = Math.max(0, row.y);
         } else if (row.y + row.height > flick.contentY + flick.height) {
-            body.popupWheel.stop();
+            body.wheel.stop();
             flick.contentY = Math.min(maxY, row.y + row.height - flick.height);
         }
     }
 
-    readonly property bool focused: root._keyboardFocus || root.popupOpen
+    readonly property bool focused: trigger.visualFocus || root.popupOpen
     readonly property bool hovered: triggerHover.hovered && root.enabled
     readonly property bool interactive: root.enabled
     readonly property int _activeIconCode: {
@@ -588,22 +597,12 @@ FocusScope {
         if (root._ready)
             root._syncFromIndex();
     }
-    Item {
+    Basic.Control {
         id: trigger
 
         anchors.fill: parent
         focus: true
         activeFocusOnTab: root.enabled
-
-        onActiveFocusChanged: {
-            if (!activeFocus)
-                root._keyboardFocus = false;
-        }
-
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
-                root._keyboardFocus = true;
-        }
 
         HoverHandler {
             id: triggerHover
@@ -753,7 +752,7 @@ FocusScope {
         id: popup
 
         readonly property int _pad: 4
-        readonly property real _contentH: Math.min(root.maxPopupHeight - _pad * 2, popupBodyLoader.item ? popupBodyLoader.item.listColHeight : 0)
+        readonly property real _contentH: Math.min(root.maxPopupHeight - _pad * 2, root._popupBody ? root._popupBody.listColumn.implicitHeight : 0)
 
         x: root._popupX
         y: root._popupY + root._popupSlide
@@ -774,7 +773,7 @@ FocusScope {
         }
         onAboutToHide: {
             root._popupOpen = false;
-            if ((popupBodyLoader.item && popupBodyLoader.item.activeFocus) || popup.activeFocus)
+            if ((root._popupBody && root._popupBody.activeFocus) || popup.activeFocus)
                 root._popupHeldFocus = true;
             if (root._closingInternally) {
                 root._closingInternally = false;
@@ -788,7 +787,7 @@ FocusScope {
             root._popupSlide = 0;
             if (root._popupHeldFocus && root._keyboardFocus) {
                 root._popupHeldFocus = false;
-                trigger.forceActiveFocus(Qt.PopupFocusReason);
+                trigger.forceActiveFocus(Qt.TabFocusReason);
             } else {
                 root._popupHeldFocus = false;
             }
@@ -875,18 +874,15 @@ FocusScope {
                 id: popupBodyLoader
 
                 anchors.fill: parent
+                focus: true
                 active: popup.visible || root._popupPriming
                 sourceComponent: Component {
-                    Item {
-                        id: popupBody
-
+                    PopupBody {
                         focus: true
-
-                        readonly property real listColHeight: listCol ? listCol.implicitHeight : 0
-                        readonly property real rowWidth: listCol ? listCol.width : 0
-                        readonly property alias optionRepeater: optionRepeater
-                        readonly property alias popupFlick: popupFlick
-                        readonly property alias popupWheel: popupWheel
+                        listColumn: listCol
+                        rows: optionRepeater
+                        flick: popupFlick
+                        wheel: popupWheel
 
                         Keys.onDownPressed: event => {
                             root._stepHighlight(1);

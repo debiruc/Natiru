@@ -255,6 +255,8 @@ Item {
         readyTimer.restart();
     }
     onVariantChanged: {
+        for (let i = 0; i < root._tabs.length; ++i)
+            root._applyLayout(root._tabs[i] as Tab);
         root._indicatorReady = false;
         Qt.callLater(glider.syncTarget);
         readyTimer.restart();

@@ -330,7 +330,7 @@ FocusScope {
         readonly property bool hasCustom: root.optionDelegate !== null && entryRow.isOption
         property Item custom: null
 
-        width: popupBodyLoader.item ? popupBodyLoader.item.listColWidth : 0
+        width: root._popupBody ? root._popupBody.listColRef.width : 0
         height: entryRow.hasCustom
             ? (entryRow.custom !== null ? entryRow.custom.implicitHeight : 0)
             : (entryRow.isGroup
@@ -570,8 +570,30 @@ FocusScope {
         }
     }
 
-    readonly property Item _popupBody: popupBodyLoader.item
+    component PopupBody: Item {
+        required property Input searchFieldRef
+        required property Column listColRef
+        required property Repeater rowRepeaterRef
+        required property Flickable popupFlickRef
+        required property SmoothWheelHandler popupWheelRef
+    }
+
+    readonly property PopupBody _popupBody: popupBodyLoader.status === Loader.Ready ? popupBodyLoader.item as PopupBody : null
     property bool _popupPriming: false
+
+    // Editing the lazy input must not remove the caller's searchText binding
+    PropertyAction {
+        id: updateSearch
+        target: root
+        property: "searchText"
+    }
+
+    function _setSearchText(text: string) {
+        if (root.searchText === text)
+            return;
+        updateSearch.value = text;
+        updateSearch.restart();
+    }
 
     function _syncSearchField(text) {
         const body = root._popupBody;
@@ -593,6 +615,7 @@ FocusScope {
         if (!root.enabled)
             return;
         root._suppressNextToggle = false;
+        root._keyboardFocus = trigger.visualFocus;
         root._popupPriming = true;
         try {
             root._positionPopup();
@@ -817,7 +840,7 @@ FocusScope {
         const row = root._flatEntries[rowIdx];
         if (row.kind === "create") {
             const createdText = row.label;
-            root.searchText = "";
+            root._setSearchText("");
             root.created(createdText);
             if (root.closeOnSelect) {
                 root.close();
@@ -950,7 +973,7 @@ FocusScope {
         }
     }
 
-    readonly property bool focused: root._keyboardFocus || root.popupOpen
+    readonly property bool focused: trigger.visualFocus || root.popupOpen
     readonly property bool hovered: triggerHover.hovered && root.enabled
     readonly property bool interactive: root.enabled
     readonly property int _activeIconCode: {
@@ -1063,17 +1086,12 @@ FocusScope {
             body.popupFlickRef.contentY = 0;
         }
     }
-    Item {
+    Basic.Control {
         id: trigger
 
         anchors.fill: parent
         focus: true
         activeFocusOnTab: root.enabled
-
-        onActiveFocusChanged: {
-            if (!activeFocus)
-                root._keyboardFocus = false;
-        }
 
         HoverHandler {
             id: triggerHover
@@ -1120,13 +1138,9 @@ FocusScope {
         Keys.onPressed: event => {
             if (!root.enabled)
                 return;
-            if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                root._keyboardFocus = true;
-                return;
-            }
             if (event.text.length === 1 && event.text >= " "
                     && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
-                root.searchText = event.text;
+                root._setSearchText(event.text);
                 root.open();
                 event.accepted = true;
             }
@@ -1148,7 +1162,6 @@ FocusScope {
             enabled: root.enabled
             cursorShape: visible ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: {
-                root._keyboardFocus = false;
                 trigger.forceActiveFocus(Qt.MouseFocusReason);
                 root.toggle();
             }
@@ -1389,10 +1402,10 @@ FocusScope {
             root._popupOpen = false;
             root._popupSlide = 0;
             if (root.clearSearchOnClose && root.searchText.length > 0)
-                root.searchText = "";
+                root._setSearchText("");
             if (root._popupHeldFocus && root._keyboardFocus) {
                 root._popupHeldFocus = false;
-                trigger.forceActiveFocus(Qt.PopupFocusReason);
+                trigger.forceActiveFocus(Qt.TabFocusReason);
             } else {
                 root._popupHeldFocus = false;
             }
@@ -1481,17 +1494,14 @@ FocusScope {
                 anchors.fill: parent
                 active: popup.visible || root._popupPriming
                 sourceComponent: Component {
-                    Item {
-                        id: popupBody
+                    PopupBody {
+                        searchFieldRef: searchField
+                        listColRef: listCol
+                        rowRepeaterRef: rowRepeater
+                        popupFlickRef: popupFlick
+                        popupWheelRef: popupWheel
 
                         Component.onCompleted: searchField.text = root.searchText
-
-                        readonly property alias searchFieldRef: searchField
-                        readonly property alias listColRef: listCol
-                        readonly property real listColWidth: listCol ? listCol.width : 0
-                        readonly property alias rowRepeaterRef: rowRepeater
-                        readonly property alias popupFlickRef: popupFlick
-                        readonly property alias popupWheelRef: popupWheel
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -1519,10 +1529,7 @@ FocusScope {
                                         clearable: true
                                         selectAllOnFocus: false
 
-                                        onTextChanged: {
-                                            if (root.searchText !== text)
-                                                root.searchText = text;
-                                        }
+                                        onTextChanged: root._setSearchText(text)
                                         onKeyPressed: event => {
                                             if (event.key === Qt.Key_Down) {
                                                 root._stepHighlight(1);

@@ -115,7 +115,7 @@ Item {
         if (root._destroyed || root._syncingModel || root._relayouting || root.rowHeight > 0)
             return;
         const maxH = root._measureMaxHeight();
-        if (maxH > 0 && Math.abs(maxH - root._measuredRowHeight) > 0.5) {
+        if (Math.abs(maxH - root._measuredRowHeight) > 0.5) {
             const snap = !root._ready || root._measuredRowHeight <= 0;
             root._measuredRowHeight = maxH;
             root._relayoutActive(snap);
@@ -139,11 +139,8 @@ Item {
                     continue;
                 slot.targetWidth = cw;
             }
-            if (root.rowHeight <= 0) {
-                const maxH = root._measureMaxHeight();
-                if (maxH > 0)
-                    root._measuredRowHeight = maxH;
-            }
+            if (root.rowHeight <= 0)
+                root._measuredRowHeight = root._measureMaxHeight();
             const rh = root._calcRowHeight();
             for (let i = 0; i < root._activeKeys.length; ++i) {
                 const slot = root._slots[root._activeKeys[i]];
@@ -151,8 +148,7 @@ Item {
                     continue;
                 slot.targetX = root._slotX(i, cols, cw);
                 slot.targetY = root._slotY(i, cols, rh);
-                if (rh > 0)
-                    slot.targetHeight = rh;
+                slot.targetHeight = rh;
             }
         } finally {
             if (snap)
@@ -204,7 +200,7 @@ Item {
                 const baseKey = root._keyFor(entry, i);
                 const dupCount = seenCount[baseKey] || 0;
                 seenCount[baseKey] = dupCount + 1;
-                const key = dupCount === 0 ? baseKey : (baseKey + "__dup_" + dupCount);
+                const key = dupCount + ":" + baseKey;
                 nextSet[key] = true;
                 nextActive.push(key);
 
@@ -214,7 +210,8 @@ Item {
 
                 if (!slot) {
                     slot = slotComponent.createObject(stage, {
-                        itemKey: key,
+                        slotKey: key,
+                        itemKey: dupCount === 0 ? baseKey : (baseKey + "__dup_" + dupCount),
                         itemData: entry,
                         itemIndex: i,
                         exiting: false,
@@ -340,6 +337,7 @@ Item {
         Item {
             id: slot
 
+            property string slotKey: ""
             property string itemKey: ""
             property var itemData: null
             property int itemIndex: 0
@@ -424,7 +422,7 @@ Item {
 
             onOpacityChanged: {
                 if (slot.exiting && slot.opacity <= 0.005)
-                    root._reapSlot(slot.itemKey, slot);
+                    root._reapSlot(slot.slotKey, slot);
             }
 
             onContentImplicitHeightChanged: root._updateMeasuredRowHeight()
@@ -442,7 +440,7 @@ Item {
                     return;
                 }
                 item.width = Qt.binding(() => slot.width);
-                slot.fallbackHeight = item.height > 0 ? item.height : 0;
+                slot.fallbackHeight = item.implicitHeight <= 0 ? Math.max(0, item.height) : 0;
                 slot.contentItem = item;
                 item.height = Qt.binding(() => slot.height);
                 if ("itemIndex" in item)

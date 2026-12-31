@@ -6,6 +6,9 @@ set_source_files_properties(
         QT_QML_SINGLETON_TYPE TRUE
 )
 
+# The interpreter resolves MicroGlyph's own enum from the module directory
+set_source_files_properties(internal/MicroGlyph.qml PROPERTIES QT_RESOURCE_ALIAS MicroGlyph.qml)
+
 set_source_files_properties(
     internal/CalendarPanel.qml
     internal/FieldChrome.qml
