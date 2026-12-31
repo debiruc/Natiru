@@ -7,14 +7,14 @@
 ## 环境要求
 
 - CMake ≥ 3.21，C++17+
-- Qt ≥ 6.8（`Quick`、`QuickShapes`、`QmlIntegration`、`ShaderTools`；WebAssembly 预览额外需要 `Svg`）
+- Qt ≥ 6.8（`Quick`、`QtQuick.Shapes`、`QmlIntegration`、`ShaderTools`；WebAssembly 预览额外需要 `Svg`）
 
 ## 快速上手
 
 在应用顶层的 `project()` 之后、创建应用目标之前配置 Qt。已有项目合并到现有设置中。
 
 ```cmake
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickShapes)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick)
 qt_standard_project_setup(REQUIRES 6.8)
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 ```

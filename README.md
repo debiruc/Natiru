@@ -7,14 +7,14 @@ Native UI component library for **Qt Quick** (with a shared design-token pipelin
 ## Requirements
 
 - CMake ≥ 3.21, C++17+
-- Qt ≥ 6.8 (`Quick`, `QuickShapes`, `QmlIntegration`, `ShaderTools`; `Svg` for WebAssembly gallery)
+- Qt ≥ 6.8 (`Quick`, `QtQuick.Shapes`, `QmlIntegration`, `ShaderTools`; `Svg` for WebAssembly gallery)
 
 ## Quick Start
 
 Configure Qt after `project()` and before creating the application target. Merge these settings with any existing Qt setup.
 
 ```cmake
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickShapes)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick)
 qt_standard_project_setup(REQUIRES 6.8)
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 ```

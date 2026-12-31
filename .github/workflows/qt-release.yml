@@ -21,7 +21,7 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check generated headers
@@ -40,18 +40,21 @@ jobs:
         with:
           version: '6.8.3'
           modules: 'qtshadertools'
-      - name: Build, lint and run an external consumer
-        shell: bash
+      - name: Configure the external consumer
         run: |
-          set -euo pipefail
           archive=("$PWD"/build/dist/natiru-qt-*.tar.gz)
           cmake -S tests/qt-consumer -B build/consumer -DCMAKE_BUILD_TYPE=Release \
             -DNATIRU_ARCHIVE="${archive[0]}"
-          cmake --build build/consumer --parallel 2
+      - name: Build the external consumer
+        run: cmake --build build/consumer --parallel 2
+      - name: Check QML diagnostics
+        shell: bash
+        run: |
           cmake --build build/consumer --target all_qmllint 2>&1 | tee build/lint.log
-          if grep -Ei '(^|[[:space:]])(warning|error):' build/lint.log; then exit 1; fi
-          ctest --test-dir build/consumer --output-on-failure
-      - uses: actions/upload-artifact@v4
+          if grep -Ei '(^|[[:space:]])(warning|error):' build/lint.log | sed 's/^/::error::/'; then exit 1; fi
+      - name: Run the external consumer offscreen
+        run: ctest --test-dir build/consumer --output-on-failure
+      - uses: actions/upload-artifact@v6
         with:
           name: natiru-qt
           path: build/dist/natiru-qt-*.tar.gz*
@@ -64,7 +67,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: natiru-qt
       - name: Publish the verified package
@@ -81,7 +84,7 @@ jobs:
           For a C++17 Qt Quick application, place this after project() and before creating the app target.
 
           ~~~cmake
-          find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickShapes)
+          find_package(Qt6 6.8 REQUIRED COMPONENTS Quick)
           qt_standard_project_setup(REQUIRES 6.8)
           set(QT_QML_OUTPUT_DIRECTORY "\${CMAKE_BINARY_DIR}/qml")
 

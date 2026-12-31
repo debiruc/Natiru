@@ -116,8 +116,6 @@ target_link_libraries(natiru_components
     PUBLIC
         Qt6::Quick
         natiru_core
-    PRIVATE
-        Qt6::QuickShapes
 )
 
 add_library(natiru_components_bundle INTERFACE)

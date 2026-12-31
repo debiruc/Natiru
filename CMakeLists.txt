@@ -7,7 +7,7 @@ if(PROJECT_IS_TOP_LEVEL AND NOT DEFINED CMAKE_CXX_STANDARD)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QuickShapes QmlIntegration ShaderTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick QmlIntegration ShaderTools)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
