@@ -25,20 +25,6 @@ Basic.Popup {
     property int offset: 7
     property real maxWidth: 260
 
-    readonly property Item _content: contentLoader.item
-    readonly property Text _tipText: root._content ? root._content.tipTextRef : null
-    readonly property TextMetrics _tipMetrics: root._content ? root._content.tipMetricsRef : null
-    readonly property Item _kbdChip: root._content ? root._content.kbdChipRef : null
-    readonly property real _textW: root.text.length > 0 && root._tipText && root._tipMetrics
-        ? Math.ceil(Math.min(root._tipText.contentWidth > 0 ? root._tipText.contentWidth : root._tipMetrics.advanceWidth, root.maxWidth))
-        : 0
-    readonly property real _kbdW: root.shortcut.length > 0 && root._kbdChip ? root._kbdChip.implicitWidth : 0
-    readonly property real _contentW: root._textW + (root._textW > 0 && root._kbdW > 0 ? 8 : 0) + root._kbdW
-    readonly property real _contentH: Math.max(
-        root.text.length > 0 && root._tipText && root._tipMetrics
-            ? Math.ceil(root._tipText.contentHeight > 0 ? root._tipText.contentHeight : root._tipMetrics.height) : 0,
-        root._kbdW > 0 && root._kbdChip ? root._kbdChip.implicitHeight : 0)
-
     readonly property int _top: Tooltip.Top
     readonly property int _bottom: Tooltip.Bottom
     readonly property int _left: Tooltip.Left
@@ -143,8 +129,8 @@ Basic.Popup {
 
         root.parent = overlay;
 
-        const w = Math.max(24, root._contentW + 18);
-        const h = Math.max(24, root._contentH + 10);
+        const w = root.implicitContentWidth;
+        const h = root.implicitContentHeight;
         const pos = anchor.mapToItem(overlay, 0, 0);
         const gap = root.offset;
         const margin = 8;
@@ -378,17 +364,9 @@ Basic.Popup {
         }
     }
 
-    contentItem: Item {
-        implicitWidth: contentLoader.item ? contentLoader.item.implicitWidth : 0
-        implicitHeight: contentLoader.item ? contentLoader.item.implicitHeight : 0
-
-        Loader {
-            id: contentLoader
-
-            anchors.fill: parent
-            active: root.visible || root._preparing
-            sourceComponent: contentComponent
-        }
+    contentItem: Loader {
+        active: root.visible || root._preparing
+        sourceComponent: contentComponent
     }
 
     Component {
@@ -420,21 +398,15 @@ Basic.Popup {
         id: contentComponent
 
         Item {
-            readonly property alias tipMetricsRef: tipMetrics
-            readonly property alias tipTextRef: tipText
-            readonly property alias kbdChipRef: kbdChip
+            id: content
 
-            implicitWidth: Math.max(24, root._contentW + 18)
-            implicitHeight: Math.max(24, root._contentH + 10)
+            readonly property real textWidth: root.text.length > 0 ? Math.ceil(Math.min(tipText.contentWidth, root.maxWidth)) : 0
+            readonly property real shortcutWidth: root.shortcut.length > 0 ? kbdChip.implicitWidth : 0
+            readonly property real gap: content.textWidth > 0 && content.shortcutWidth > 0 ? 8 : 0
 
-            TextMetrics {
-                id: tipMetrics
+            implicitWidth: Math.max(24, content.textWidth + content.gap + content.shortcutWidth + 18)
+            implicitHeight: Math.max(24, Math.ceil(tipText.contentHeight) + 10, (content.shortcutWidth > 0 ? kbdChip.implicitHeight : 0) + 10)
 
-                font: tipText.font
-                text: root.text
-            }
-
-            // Wrapped text sits at fixed maxWidth for layout while the popup hugs its actual contentWidth
             Text {
                 id: tipText
 
@@ -442,7 +414,7 @@ Basic.Popup {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.text
                 visible: root.text.length > 0
-                width: Math.ceil(Math.min(tipMetrics.advanceWidth, root.maxWidth))
+                width: Math.min(Math.ceil(implicitWidth), root.maxWidth)
                 wrapMode: Text.Wrap
                 color: Theme.isDark ? Theme.textColor : Theme.inverseTextColor
                 font.family: Theme.fontFamily
@@ -453,7 +425,7 @@ Basic.Popup {
             Rectangle {
                 id: kbdChip
 
-                x: 9 + root._textW + (root._textW > 0 ? 8 : 0)
+                x: 9 + content.textWidth + content.gap
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.shortcut.length > 0
                 implicitHeight: kbdKeys.implicitHeight + 4

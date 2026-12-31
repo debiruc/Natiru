@@ -63,10 +63,6 @@ Item {
         ? root.edgeMargin
         : (root.height - root.edgeMargin - root._activeStackHeight)
     readonly property bool _pointerInStack: root._activeCount > 0 && stackHover.hovered
-        && stackHover.point.position.x >= root._slotX - 10
-        && stackHover.point.position.x <= root._slotX + root._slotWidth + 10
-        && stackHover.point.position.y >= root._stackTopY - 10
-        && stackHover.point.position.y <= root._stackTopY + root._activeStackHeight + 10
 
     function push(entry): int {
         if (!entry || typeof entry !== "object")
@@ -243,7 +239,14 @@ Item {
         }
     }
 
-    // Ancestor HoverHandler tracks pointer across cards, inner buttons, and inter-card gaps without occluding children
+    // A full-window HoverHandler can starve underlying MouseAreas of hover events even with blocking disabled
+    containmentMask: Item {
+        x: root._slotX - 10
+        y: root._stackTopY - 10
+        width: root._slotWidth + 20
+        height: root._activeStackHeight + 20
+    }
+
     HoverHandler {
         id: stackHover
 
