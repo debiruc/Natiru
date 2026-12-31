@@ -59,7 +59,9 @@ Item {
     readonly property bool _useAccentPill: root._isGhost || (root._isSegmented && root.accentIndicator)
 
     readonly property int _barPad: root._isSegmented ? 3 : 0
-    readonly property int _gap: root._isLine ? (root._vertical ? 2 : 4) : 2
+    readonly property int _gap: root._isLine
+        ? (root._vertical ? 2 : (root.size === TabBar.SM ? 16 : (root.size === TabBar.LG ? 22 : 18)))
+        : 2
     readonly property int _outerHeight: root.size === TabBar.LG ? 40 : (root.size === TabBar.SM ? 28 : 34)
     readonly property int _cellHeight: root._isSegmented ? root._outerHeight - root._barPad * 2 : root._outerHeight
     readonly property real _trackRadius: root.radius >= 0 ? root.radius
