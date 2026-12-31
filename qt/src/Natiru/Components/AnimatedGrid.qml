@@ -67,7 +67,7 @@ Item {
 
     function _keyFor(item, index) {
         if (typeof root.keyFunction === "function")
-            return String(root.keyFunction(item, index));
+            return String(root.keyFunction.call(root, item, index));
         if (item !== null && item !== undefined && typeof item === "object"
                 && root.keyRole.length > 0 && item[root.keyRole] !== undefined && item[root.keyRole] !== null) {
             return String(item[root.keyRole]);

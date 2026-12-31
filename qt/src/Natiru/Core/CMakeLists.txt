@@ -2,6 +2,7 @@ qt_add_library(natiru_core STATIC)
 
 qt_add_qml_module(natiru_core
     URI Natiru.Core
+    DEPENDENCIES QtQuick
     SOURCES
         GeneratedTokens.h
         include/Natiru/Core/Theme.h

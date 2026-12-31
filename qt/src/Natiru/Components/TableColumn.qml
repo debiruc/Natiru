@@ -43,7 +43,7 @@ QtObject {
     function cellText(row: var, rowIndex: int): string {
         const raw = root.rawValue(row);
         if (typeof root.formatter === "function")
-            return String(root.formatter(raw === undefined ? "" : raw, row, rowIndex));
+            return String(root.formatter.call(root, raw === undefined ? "" : raw, row, rowIndex));
         return raw === undefined || raw === null ? "" : String(raw);
     }
 
@@ -54,7 +54,7 @@ QtObject {
 
     function _compareBase(a: var, b: var, rowA: var, rowB: var): real {
         if (typeof root.sort === "function") {
-            const res = Number(root.sort(a, b, rowA, rowB));
+            const res = Number(root.sort.call(root, a, b, rowA, rowB));
             return isNaN(res) ? 0 : res;
         }
         if (a === b)

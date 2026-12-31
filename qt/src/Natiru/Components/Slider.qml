@@ -109,7 +109,7 @@ Item {
 
     function _formatValue(v: real): string {
         if (typeof root.valueFormatter === "function")
-            return String(root.valueFormatter(v));
+            return String(root.valueFormatter.call(root, v));
         if (root.stepSize > 0 && String(root.stepSize).indexOf(".") >= 0) {
             const dec = Math.min(4, String(root.stepSize).split(".")[1].length);
             return v.toFixed(dec);

@@ -51,7 +51,7 @@ Item {
 
     readonly property string _formattedValue: {
         if (typeof root.valueFormatter === "function")
-            return String(root.valueFormatter(root.value));
+            return String(root.valueFormatter.call(root, root.value));
         return Math.round(root._fraction * 100) + "%";
     }
 

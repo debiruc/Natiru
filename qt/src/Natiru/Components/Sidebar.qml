@@ -156,7 +156,7 @@ FocusScope {
     function _matchesItem(item: SidebarItem, query: string): bool {
         if (typeof root.filterFunction === "function") {
             try {
-                return Boolean(root.filterFunction(item, query));
+                return Boolean(root.filterFunction.call(root, item, query));
             } catch (err) {
                 console.warn("Sidebar: filterFunction threw, falling back to default matching");
             }
