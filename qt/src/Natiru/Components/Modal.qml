@@ -33,10 +33,12 @@ Basic.Popup {
     property bool closable: true
     property bool closeOnScrimClick: true
     property bool closeOnEscape: true
+    property bool scrollable: true
     property bool showHeaderDivider: false
     property bool showFooterDivider: true
     property bool showHeaderLeading: true
     property bool showHeaderExtra: true
+    property int headerAlignment: root.description.length > 0 ? Qt.AlignTop : Qt.AlignVCenter
     property color fillColor: Theme.isDark ? Theme.elevatedColor : Theme.surfaceColor
     property color borderColor: Theme.hairline
 
@@ -86,7 +88,13 @@ Basic.Popup {
         + (root._hasFooter && root._hasBody ? root.sectionSpacing : 0)
         + (root._hasFooter ? root._footerSlotHeight : 0)
     readonly property real _maxBodyH: Math.max(48, root._maxTotalH - root._chromeH)
-    readonly property real _bodyViewportH: root._hasBody ? Math.min(root._bodySlotHeight, root._maxBodyH) : 0
+    readonly property real _bodyViewportH: {
+        if (!root._hasBody)
+            return 0;
+        if (!root.scrollable && root._bodySlotHeight <= 0)
+            return root._maxBodyH;
+        return Math.min(root._bodySlotHeight, root._maxBodyH);
+    }
 
     parent: Basic.Overlay.overlay
     anchors.centerIn: parent
@@ -211,7 +219,7 @@ Basic.Popup {
             target: root
 
             function onAboutToShow() {
-                bodyFlick.contentY = 0;
+                bodyWheel.scrollTo(0, false);
             }
         }
 
@@ -231,7 +239,7 @@ Basic.Popup {
                 Row {
                     id: headerLeadingSlot
 
-                    Layout.alignment: Qt.AlignTop
+                    Layout.alignment: root.headerAlignment
                     spacing: Theme.spacingSmall
                     visible: root.showHeaderLeading && children.length > 0
                 }
@@ -269,7 +277,7 @@ Basic.Popup {
                 Row {
                     id: headerExtraSlot
 
-                    Layout.alignment: Qt.AlignTop
+                    Layout.alignment: root.headerAlignment
                     spacing: Theme.spacingSmall
                     visible: root.showHeaderExtra && children.length > 0
                 }
@@ -279,7 +287,7 @@ Basic.Popup {
 
                     visible: root.closable
                     enabled: root.closable
-                    Layout.alignment: Qt.AlignTop
+                    Layout.alignment: root.headerAlignment
                     Layout.preferredWidth: 26
                     Layout.preferredHeight: 26
                     padding: 0
@@ -309,7 +317,7 @@ Basic.Popup {
                         anchors.fill: parent
                         antialiasing: true
                         radius: Theme.radiusSmall
-                        color: closeBtn.hovered || closeBtn.pressed ? Theme.fillHover : "transparent"
+                        color: closeBtn.hovered || closeBtn.pressed ? Theme.fillHover : Theme.withAlpha(Theme.fillHover, 0)
                         border.width: closeBtn.visualFocus ? 2 : 0
                         border.color: Theme.accentBorderColor
 
@@ -337,20 +345,23 @@ Basic.Popup {
             }
 
             Item {
+                id: bodyViewport
+
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredHeight: root._bodyViewportH
                 visible: root._hasBody
+                clip: true
 
                 Flickable {
                     id: bodyFlick
 
                     anchors.fill: parent
-                    clip: true
+                    visible: root.scrollable
                     interactive: false
                     boundsBehavior: Flickable.StopAtBounds
                     contentWidth: bodySlot.width
-                    contentHeight: bodySlot.implicitHeight
+                    contentHeight: root.scrollable ? bodySlot.implicitHeight : 0
 
                     SmoothWheelHandler {
                         id: bodyWheel
@@ -358,13 +369,15 @@ Basic.Popup {
                         flickable: bodyFlick
                         chainToParent: false
                     }
+                }
 
-                    ColumnLayout {
-                        id: bodySlot
+                ColumnLayout {
+                    id: bodySlot
 
-                        width: bodyFlick.width - (bodyRail.draggable ? 12 : 0)
-                        spacing: root.sectionSpacing
-                    }
+                    parent: root.scrollable ? bodyFlick.contentItem : bodyViewport
+                    width: bodyViewport.width - (bodyRail.draggable ? 12 : 0)
+                    height: root.scrollable ? implicitHeight : bodyViewport.height
+                    spacing: root.sectionSpacing
                 }
 
                 ScrollRail {
