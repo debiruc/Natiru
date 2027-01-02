@@ -4,10 +4,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'CMakeLists.txt'
       - 'qt/**'
       - 'shared/**'
-      - 'tests/qt-consumer/**'
       - 'tools/package_qt.py'
       - '.github/workflows/qt-release.yml'
   push:
@@ -42,22 +40,22 @@ jobs:
           modules: 'qtshadertools'
       - name: Configure the external consumer
         run: |
-          archive=("$PWD"/build/dist/natiru-qt-*.tar.gz)
-          cmake -S tests/qt-consumer -B build/consumer -DCMAKE_BUILD_TYPE=Release \
+          archive=("$PWD"/qt/build/dist/natiru-qt-*.tar.gz)
+          cmake -S qt/tests/consumer -B qt/build/tests/qt-consumer -DCMAKE_BUILD_TYPE=Release \
             -DNATIRU_ARCHIVE="${archive[0]}"
       - name: Build the external consumer
-        run: cmake --build build/consumer --parallel 2
+        run: cmake --build qt/build/tests/qt-consumer --parallel 2
       - name: Check QML diagnostics
         shell: bash
         run: |
-          cmake --build build/consumer --target all_qmllint 2>&1 | tee build/lint.log
-          if grep -Ei '(^|[[:space:]])(warning|error):' build/lint.log | sed 's/^/::error::/'; then exit 1; fi
+          cmake --build qt/build/tests/qt-consumer --target all_qmllint 2>&1 | tee qt/build/lint.log
+          if grep -Ei '(^|[[:space:]])(warning|error):' qt/build/lint.log | sed 's/^/::error::/'; then exit 1; fi
       - name: Run the external consumer offscreen
-        run: ctest --test-dir build/consumer --output-on-failure
+        run: ctest --test-dir qt/build/tests/qt-consumer --output-on-failure
       - uses: actions/upload-artifact@v6
         with:
           name: natiru-qt
-          path: build/dist/natiru-qt-*.tar.gz*
+          path: qt/build/dist/natiru-qt-*.tar.gz*
           if-no-files-found: error
 
   publish:

@@ -5,16 +5,16 @@ pushd "%~dp0.."
 REM ============================================================================
 REM  build.bat - build a configured tree
 REM
-REM    build.bat                build build\debug (default)
-REM    build.bat build\release  build another tree
+REM    build.bat                   build qt\build\debug (default)
+REM    build.bat qt\build\release  build another tree
 REM ============================================================================
 
 set "TREE=%~1"
-if "%TREE%"=="" set "TREE=build\debug"
+if "%TREE%"=="" set "TREE=qt\build\debug"
 
 if not exist "!TREE!\CMakeCache.txt" (
     echo [build] !TREE!\ is not configured. Configure it first, e.g.:
-    echo [build]   cmake -S . -B !TREE! -G Ninja -DCMAKE_BUILD_TYPE=Debug
+    echo [build]   cmake -S qt -B !TREE! -G Ninja -DCMAKE_BUILD_TYPE=Debug
     echo [build]         -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_PREFIX_PATH=^<path-to-Qt6^>
     popd & exit /b 2
 )

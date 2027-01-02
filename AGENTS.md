@@ -11,13 +11,19 @@ shared/
   gen_icons.py                  Lucide codepoint generator emitting strongly typed icon enums per backend
   fonts/                        Lightweight Latin-only fonts (Inter Regular/Medium, JetBrains Mono Regular)
   icons/lucide/                 Optional upstream lucide-static icon font (lucide.ttf, info.json, LICENSE)
+  tests/                        Cross-backend token and resource checks
 qt/
+  CMakeLists.txt                Qt project entry point
   src/Natiru/
     Core/                       QML URI: Natiru.Core (C++ Theme singleton, Dark/Light/System modes) -> CMake target Natiru::Core
     Components/                 QML URI: Natiru.Components (reusable UI controls) -> CMake target Natiru::Components
     Icons/                      QML URI: Natiru.Icons (optional Lucide icon-font singleton) -> CMake target Natiru::Icons
     CMakeLists.txt              QML URI: Natiru (umbrella module re-importing Core + Components) -> CMake target Natiru::UI
   gallery/                      Minimal standalone showcase app verifying consumer integration and live styling
+  tests/consumer/               External FetchContent project for the Qt source archive
+gpui/
+  Cargo.toml                    Rust package entry point
+  tests/dpi.rs                  Windows rendering checks across display scales
 tools/
   build.bat                     MSVC + Qt environment build wrapper
 ```
@@ -59,7 +65,7 @@ tools/
    ```
 3. **Configure & Build (Qt 6.8+ / MSVC / Ninja):**
    ```powershell
-   cmake -S . -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_PREFIX_PATH=<path-to-Qt6>
+   cmake -S qt -B qt/build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_PREFIX_PATH=<path-to-Qt6>
    ./tools/build.bat
    ```
 4. **Verify QML Static Checks & Non-Intrusive Runtime:** Confirm the build succeeds and `all_qmllint` reports zero warnings. For automated startup or visual checks, run `natiru_gallery` with `QT_QPA_PLATFORM=offscreen` and `--screenshot <path>` (or `--no-activate` when a visible window is required) so verification never steals foreground focus or interrupts fullscreen apps.

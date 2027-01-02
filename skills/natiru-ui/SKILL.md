@@ -16,10 +16,15 @@ For full component APIs and `Theme` tokens, load the progressive references on d
 
 ## 1. CMake Integration
 
-Link the interface alias targets so both backing libraries and static QML plugins are bundled automatically:
+Use the URL and SHA-256 of the `natiru-qt-X.Y.Z.tar.gz` release asset. Add `SOURCE_SUBDIR qt` to `FetchContent_Declare` when fetching the full repository. The interface targets link both the backing libraries and the static QML plugins.
 
 ```cmake
-add_subdirectory(path/to/Natiru)
+include(FetchContent)
+FetchContent_Declare(Natiru
+    URL "${NATIRU_URL}"
+    URL_HASH "SHA256=${NATIRU_SHA256}"
+)
+FetchContent_MakeAvailable(Natiru)
 
 target_link_libraries(my_app PRIVATE
     Qt6::Quick

@@ -2,14 +2,30 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Native UI component library for **Qt Quick** (with a shared design-token pipeline for future **GPUI** backends). Built on Qt 6, GPU shaders (zero `Canvas`), and live runtime theming.
+Native UI components for **Qt Quick** and **GPUI**. Each backend renders its own controls and shares the color palette, typography, metrics, presets and optional assets.
 
-## Requirements
+## Choose a backend
+
+| Backend | Getting started | Distribution |
+| --- | --- | --- |
+| Qt Quick | [CMake and QML](#qt-quick-start) | Qt-only source archive from [Releases](https://github.com/debiruc/Natiru/releases) |
+| GPUI | [Rust integration and gallery](gpui/README.md) | Local Cargo dependency pointing to `gpui/` |
+
+### GPUI preview
+
+The GPUI gallery demonstrates `Button`, `Icon`, `Spinner`, `Badge`, `Surface`, `Card`, `Input`, `Checkbox`, `Toggle`, `Divider`, `Label`, `Kbd`, `Progress`, `Radio`, `RadioGroup` and `ScrollArea`. Run the example from the backend directory to select its Rust toolchain.
+
+```sh
+cd gpui
+cargo run --locked --example gallery
+```
+
+### Qt requirements
 
 - CMake ≥ 3.21, C++17+
 - Qt ≥ 6.8 (`Quick`, `QtQuick.Shapes`, `QmlIntegration`, `ShaderTools`; `Svg` for WebAssembly gallery)
 
-## Quick Start
+## Qt quick start
 
 Configure Qt after `project()` and before creating the application target. Merge these settings with any existing Qt setup.
 
@@ -30,7 +46,7 @@ FetchContent_Declare(Natiru
 FetchContent_MakeAvailable(Natiru)
 ```
 
-For offline builds, replace the `FetchContent` block with `add_subdirectory(path/to/Natiru)` pointing to the extracted root containing `CMakeLists.txt`. Link the required modules after creating the app target.
+The Qt release archive has its own top-level `CMakeLists.txt`. To fetch the full Git repository, add `SOURCE_SUBDIR qt` to `FetchContent_Declare`. For offline builds, set `NATIRU_URL` to the local Qt archive path. Link the required modules after creating the app target.
 
 ```cmake
 target_link_libraries(my_app PRIVATE
@@ -91,7 +107,7 @@ Window {
 }
 ```
 
-## Components
+## Qt components
 
 - **Actions:** `Button`, `ButtonGroup`, `ButtonGroupText`, `ButtonGroupSeparator`
 - **Inputs:** `Input`, `TextArea`, `Label`, `Select`, `Combobox`, `Checkbox`, `Radio`, `RadioGroup`, `Toggle`, `Slider`, `DatePicker`, `DateRangePicker`
@@ -99,7 +115,7 @@ Window {
 - **Data:** `Table`, `TableColumn`, `Avatar`, `AvatarGroup`, `Attachment`, `AttachmentGroup`, `Badge`, `Kbd`, `Icon`
 - **Overlays & Feedback:** `Modal`, `ConfirmDialog`, `Popover`, `Menu`, `MenuItem`, `MenuSection`, `MenuSeparator`, `Tooltip`, `ToastHost`, `Toast`, `Toasts`, `Progress`, `Spinner`, `Skeleton`, `ShimmerText`
 
-## Theming & Customization
+## Qt theming & customization
 
 ```qml
 Theme.mode = Theme.Dark             // System | Dark | Light
@@ -113,19 +129,31 @@ Theme.resetTheme()
 - **Per-control overrides:** override exposed visual properties (`fillColor`, `borderColor`, `radius`, etc.), swap `background:` / `contentItem:`, or supply `optionDelegate` / `toastDelegate` / `cellTemplate`.
 - **Edit tokens:** modify [`shared/tokens.json`](shared/tokens.json) and run `python shared/gen_tokens.py`.
 
-## Build Gallery
+## Build the Qt gallery
 
 ```powershell
 # Desktop (MSVC / Ninja)
-cmake -S . -B build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=<path-to-Qt6>
-.\tools\build.bat build\debug
+cmake -S qt -B qt/build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=<path-to-Qt6>
+.\tools\build.bat
 
 # WebAssembly (single-threaded)
 .\tools\build_wasm.bat
-python -m http.server 8080 -d build\wasm\qt\gallery
+python -m http.server 8080 -d qt\build\wasm\gallery
 ```
 
 CMake options: `NATIRU_EMBED_FONTS=ON`, `NATIRU_BUILD_ICONS=ON`, `NATIRU_BUILD_GALLERY` (`OFF` when consumed as a subproject).
+
+## Shared design data
+
+Edit [shared/tokens.json](shared/tokens.json) for palettes, presets and component metrics. From the repository root, regenerate the native sources and the self-contained Cargo assets, then verify both backends with Python 3.10 or newer.
+
+```sh
+python shared/gen_tokens.py
+python shared/gen_icons.py
+python shared/tests/test_shared.py
+```
+
+Generated component values are available as `Theme.components` in QML and `natiru_gpui::theme::component` in Rust. See [the design data guide](shared/README.md) for size order, color formats and asset ownership.
 
 ## AI Agent Skill
 

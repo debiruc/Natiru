@@ -40,13 +40,12 @@ target_link_libraries(natiru_gallery
 )
 
 if(EMSCRIPTEN)
-    find_package(Qt6 REQUIRED COMPONENTS Svg)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Svg)
     target_link_libraries(natiru_gallery PRIVATE Qt6::Svg)
     qt_import_plugins(natiru_gallery INCLUDE Qt6::QSvgPlugin)
 
-    set(NATIRU_WASM_OUTPUT_DIR "${CMAKE_BINARY_DIR}/qt/gallery")
     set_target_properties(natiru_gallery PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY "${NATIRU_WASM_OUTPUT_DIR}"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
         NO_WASM_DEFAULT_FILES TRUE
     )
 
@@ -56,19 +55,19 @@ if(EMSCRIPTEN)
 
     configure_file(
         "${CMAKE_CURRENT_SOURCE_DIR}/wasm/index.html"
-        "${NATIRU_WASM_OUTPUT_DIR}/natiru_gallery.html"
+        "${CMAKE_CURRENT_BINARY_DIR}/natiru_gallery.html"
         @ONLY
     )
     configure_file(
         "${CMAKE_CURRENT_SOURCE_DIR}/wasm/index.html"
-        "${NATIRU_WASM_OUTPUT_DIR}/index.html"
+        "${CMAKE_CURRENT_BINARY_DIR}/index.html"
         @ONLY
     )
 
     get_filename_component(NATIRU_QT_PREFIX "${Qt6_DIR}/../../.." ABSOLUTE)
     configure_file(
         "${NATIRU_QT_PREFIX}/plugins/platforms/qtloader.js"
-        "${NATIRU_WASM_OUTPUT_DIR}/qtloader.js"
+        "${CMAKE_CURRENT_BINARY_DIR}/qtloader.js"
         COPYONLY
     )
 endif()

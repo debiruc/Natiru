@@ -5,8 +5,8 @@ pushd "%~dp0.."
 REM ============================================================================
 REM  build_wasm.bat - configure and build the gallery for WebAssembly
 REM
-REM    build_wasm.bat               configure + build build\wasm (Release)
-REM    build_wasm.bat build\wasm    build another tree
+REM    build_wasm.bat                  configure + build qt\build\wasm (Release)
+REM    build_wasm.bat qt\build\wasm    build another tree
 REM
 REM  Environment overrides:
 REM    EMSDK               emsdk root (default S:\SDK\emsdk)
@@ -15,7 +15,7 @@ REM    QT_HOST_KIT         Qt host msvc2022_64 kit   (default S:\SDK\Qt\6.11.1\m
 REM ============================================================================
 
 set "TREE=%~1"
-if "%TREE%"=="" set "TREE=build\wasm"
+if "%TREE%"=="" set "TREE=qt\build\wasm"
 
 if not defined EMSDK (
     if exist "S:\SDK\emsdk" set "EMSDK=S:\SDK\emsdk"
@@ -60,7 +60,7 @@ echo [wasm] wasmQt : %QT_WASM_KIT%
 echo [wasm] hostQt : %QT_HOST_KIT%
 echo [wasm] tree   : %TREE%
 
-call "%QT_WASM_KIT%/bin/qt-cmake.bat" -S . -B "%TREE%" -G Ninja ^
+call "%QT_WASM_KIT%/bin/qt-cmake.bat" -S qt -B "%TREE%" -G Ninja ^
     -DCMAKE_BUILD_TYPE=Release ^
     -DQT_HOST_PATH=%QT_HOST_KIT% ^
     -DNATIRU_BUILD_GALLERY=ON
@@ -75,7 +75,7 @@ if errorlevel 1 (
     popd & exit /b 1
 )
 
-set "OUT=%TREE%\qt\gallery"
+set "OUT=%TREE%\gallery"
 echo [wasm] OK - artifacts in %OUT%
 echo [wasm] preview: python -m http.server 8080 -d %OUT%
 popd & exit /b 0
