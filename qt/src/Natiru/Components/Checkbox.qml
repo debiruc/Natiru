@@ -33,8 +33,8 @@ Basic.AbstractButton {
     readonly property bool interactive: root.enabled
     readonly property bool focused: root.activeFocus
 
-    property int boxSize: root.size === Checkbox.LG ? 20 : (root.size === Checkbox.SM ? 15 : 17)
-    property real boxRadius: root.size === Checkbox.LG ? 5.5 : (root.size === Checkbox.SM ? 4 : 4.5)
+    property int boxSize: Theme.components.checkboxSize(root.size)
+    property real boxRadius: Theme.components.checkboxRadius(root.size)
     property int fontSize: root.size === Checkbox.LG ? Theme.fontSizeBase
         : (root.size === Checkbox.SM ? Theme.fontSizeSmall : Theme.fontSizeMedium)
     property int descFontSize: root.size === Checkbox.LG ? Theme.fontSizeSmall : Theme.fontSizeMicro
@@ -50,14 +50,9 @@ Basic.AbstractButton {
                 return Theme.accentPressedColor;
             return d.effectiveHovered ? Theme.accentHoverColor : Theme.accentColor;
         }
-        if (Theme.isDark) {
-            if (d.effectivePressed)
-                return Theme.mix(Theme.surfaceColor, Theme.textColor, 0.10);
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, d.effectiveHovered ? 0.075 : 0.042);
-        }
-        if (d.effectivePressed)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, 0.085);
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, d.effectiveHovered ? 0.058 : 0.032);
+        const weight = d.effectivePressed ? Theme.components.checkboxPressedMix
+            : (d.effectiveHovered ? Theme.components.checkboxHoverMix : Theme.components.checkboxFillMix);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, weight);
     }
 
     property color boxBorder: {
@@ -66,10 +61,10 @@ Basic.AbstractButton {
         if (root.invalid)
             return Theme.mix(Theme.surfaceColor, Theme.dangerColor, d.effectiveHovered ? 0.78 : 0.62);
         if (d.effectivePressed)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.30 : 0.34);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.checkboxPressedBorderMix);
         if (d.effectiveHovered)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.26 : 0.30);
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.16 : 0.20);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.checkboxHoverBorderMix);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.checkboxBorderMix);
     }
 
     checkable: !root.controlled
@@ -218,11 +213,11 @@ Basic.AbstractButton {
 
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: -3
+                anchors.margins: -Theme.components.focusMargin
                 antialiasing: true
                 color: "transparent"
-                border.width: 2
-                border.color: root.invalid ? Theme.withAlpha(Theme.dangerColor, 0.55) : Theme.accentBorderColor
+                border.width: Theme.components.focusWidth
+                border.color: root.invalid ? Theme.withAlpha(Theme.dangerColor, Theme.components.focusDangerAlpha) : Theme.accentBorderColor
                 radius: root.boxRadius + 2.5
                 opacity: d.keyboardFocus ? 1.0 : 0.0
                 visible: d.keyboardFocus || opacity > 0.001

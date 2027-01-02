@@ -52,7 +52,7 @@ Item {
         const base = root._isElevated ? Theme.elevatedColor : Theme.surfaceColor;
         const hoverFill = root._isGhost || root._isOutline
             ? Theme.fillHover
-            : Theme.mix(base, Theme.textColor, Theme.isDark ? 0.045 : 0.032);
+            : Theme.mix(base, Theme.textColor, Theme.components.cardSelectedMix);
         if (root.selected)
             return root._isGhost || root._isOutline ? Theme.fillFaint : hoverFill;
         if (root._isGhost || root._isOutline)
@@ -60,7 +60,7 @@ Item {
         if (!root.interactive)
             return base;
         if (root.hovered || root.pressed)
-            return Theme.mix(base, Theme.textColor, Theme.isDark ? 0.032 : 0.025);
+            return Theme.mix(base, Theme.textColor, Theme.components.cardHoverMix);
         return base;
     }
 
@@ -68,18 +68,18 @@ Item {
         if (root._isGhost && !root.selected && !(root.interactive && (root.hovered || root.pressed)))
             return "transparent";
         if (root.selected)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.18 : 0.22);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.cardActiveBorderMix);
         if (root.interactive && (root.hovered || root.pressed))
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.18 : 0.22);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.cardActiveBorderMix);
         if (root._isOutline)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.13 : 0.15);
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.075 : 0.10);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.cardOutlineMix);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.cardBorderMix);
     }
 
     property color titleColor: root.selected ? Theme.accentTextColor : Theme.textColor
 
     activeFocusOnTab: root.interactive && root.enabled
-    implicitWidth: Math.max(180, cardCol.implicitWidth + root.padding * 2)
+    implicitWidth: Math.max(Theme.components.cardMinWidth, cardCol.implicitWidth + root.padding * 2)
     implicitHeight: cardCol.implicitHeight + root.padding * 2
     opacity: root.enabled ? 1.0 : Theme.disabledOpacity
     Accessible.role: root.interactive ? Accessible.Button : Accessible.Grouping
@@ -124,10 +124,10 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        anchors.margins: -3
+        anchors.margins: -Theme.components.focusMargin
         antialiasing: true
         color: "transparent"
-        border.width: 2
+        border.width: Theme.components.focusWidth
         border.color: Theme.accentBorderColor
         radius: root.radius + 2.5
         opacity: root.interactive && root._keyboardFocus ? 1.0 : 0.0
@@ -181,7 +181,7 @@ Item {
 
             Column {
                 Layout.fillWidth: true
-                spacing: 3
+                spacing: Theme.components.cardHeaderGap
                 visible: root.title.length > 0 || root.description.length > 0
 
                 Text {

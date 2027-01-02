@@ -34,8 +34,8 @@ Basic.AbstractButton {
     readonly property bool interactive: root.enabled
     readonly property bool focused: root.activeFocus
 
-    property int ringSize: root.size === Radio.LG ? 20 : (root.size === Radio.SM ? 15 : 17)
-    property real dotSize: root.size === Radio.LG ? 8 : (root.size === Radio.SM ? 5.5 : 6.5)
+    property int ringSize: Theme.components.radioRingSize(root.size)
+    property real dotSize: Theme.components.radioDotSize(root.size)
     property int fontSize: root.size === Radio.LG ? Theme.fontSizeBase
         : (root.size === Radio.SM ? Theme.fontSizeSmall : Theme.fontSizeMedium)
     property int descFontSize: root.size === Radio.LG ? Theme.fontSizeSmall : Theme.fontSizeMicro
@@ -51,26 +51,21 @@ Basic.AbstractButton {
                 return Theme.accentPressedColor;
             return d.effectiveHovered ? Theme.accentHoverColor : Theme.accentColor;
         }
-        if (Theme.isDark) {
-            if (d.effectivePressed)
-                return Theme.mix(Theme.surfaceColor, Theme.textColor, 0.10);
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, d.effectiveHovered ? 0.075 : 0.042);
-        }
         if (d.effectivePressed)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, 0.085);
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, d.effectiveHovered ? 0.058 : 0.032);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.radioPressedMix);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, d.effectiveHovered ? Theme.components.radioHoverMix : Theme.components.radioFillMix);
     }
 
     property color ringBorder: {
         if (root.checked)
             return Theme.isDark ? Theme.topHighlight : "transparent";
         if (root.invalid)
-            return Theme.mix(Theme.surfaceColor, Theme.dangerColor, d.effectiveHovered ? 0.78 : 0.62);
+            return Theme.mix(Theme.surfaceColor, Theme.dangerColor, d.effectiveHovered ? Theme.components.radioInvalidHoverBorderMix : Theme.components.radioInvalidBorderMix);
         if (d.effectivePressed)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.30 : 0.34);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.radioPressedBorderMix);
         if (d.effectiveHovered)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.26 : 0.30);
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.16 : 0.20);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.radioHoverBorderMix);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.radioBorderMix);
     }
 
     function _moveFocus(step: int) {
@@ -288,7 +283,7 @@ Basic.AbstractButton {
 
             Item {
                 anchors.fill: parent
-                scale: d.effectivePressed ? 0.92 : 1.0
+                scale: d.effectivePressed ? Theme.components.radioPressScale : 1.0
 
                 Behavior on scale {
                     ScaleAnimator {
@@ -338,7 +333,7 @@ Basic.AbstractButton {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
                     opacity: root.checked ? 1.0 : 0.0
-                    scale: root.checked ? 1.0 : 0.35
+                    scale: root.checked ? 1.0 : Theme.components.radioDotHiddenScale
                     visible: root.checked || opacity > 0.001
 
                     Behavior on opacity {
@@ -350,7 +345,7 @@ Basic.AbstractButton {
 
                     Behavior on scale {
                         ScaleAnimator {
-                            duration: 160
+                            duration: Theme.components.radioDotDuration
                             easing.type: Easing.OutBack
                         }
                     }
@@ -375,7 +370,7 @@ Basic.AbstractButton {
 
         Column {
             visible: d.hasLabelBlock
-            spacing: 2
+            spacing: Theme.components.radioLabelGap
 
             Text {
                 visible: d.hasText

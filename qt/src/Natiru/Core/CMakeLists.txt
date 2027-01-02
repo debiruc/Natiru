@@ -5,6 +5,7 @@ qt_add_qml_module(natiru_core
     DEPENDENCIES QtQuick
     SOURCES
         GeneratedTokens.h
+        include/Natiru/Core/ComponentTokens.h
         include/Natiru/Core/Theme.h
         Theme.cpp
 )

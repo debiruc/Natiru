@@ -44,9 +44,9 @@ Item {
     readonly property bool _isRing: root.variant === Progress.Ring
     readonly property real _span: Math.max(1e-9, root.to - root.from)
     readonly property real _fraction: Math.max(0.0, Math.min(1.0, (root.value - root.from) / root._span))
-    readonly property real _barHeight: root.size === Progress.LG ? 10 : (root.size === Progress.SM ? 4 : 6)
-    readonly property real _ringSize: root.size === Progress.LG ? 56 : (root.size === Progress.SM ? 30 : 42)
-    readonly property real _ringStroke: root.size === Progress.LG ? 4.5 : (root.size === Progress.SM ? 3.0 : 3.5)
+    readonly property real _barHeight: Theme.components.progressBarHeight(root.size)
+    readonly property real _ringSize: Theme.components.progressRingSize(root.size)
+    readonly property real _ringStroke: Theme.components.progressRingStroke(root.size)
     readonly property bool _showBarHeader: !root._isRing && (root.label.length > 0 || (root.showValue && !root.indeterminate))
 
     readonly property string _formattedValue: {
@@ -55,9 +55,7 @@ Item {
         return Math.round(root._fraction * 100) + "%";
     }
 
-    readonly property color _trackColor: Theme.isDark
-        ? Theme.withAlpha(Theme.overlayTint, 0.10)
-        : Theme.withAlpha(Theme.overlayTint, 0.09)
+    readonly property color _trackColor: Theme.withAlpha(Theme.overlayTint, Theme.components.progressTrackAlpha)
     readonly property color _fillColor: {
         if (root.tone === Progress.Success)
             return Theme.successColor;
@@ -78,7 +76,7 @@ Item {
     Behavior on _displayFraction {
         enabled: root.animated
         NumberAnimation {
-            duration: 220
+            duration: Theme.components.progressValueDuration
             easing.type: Easing.OutCubic
         }
     }
@@ -88,13 +86,13 @@ Item {
         property: "_indetPhase"
         from: -0.34
         to: 1.0
-        duration: 1150
+        duration: Theme.components.progressIndeterminateDuration
         loops: Animation.Infinite
         easing.type: Easing.InOutSine
         running: !root._isRing && root.indeterminate && root.visible
     }
 
-    implicitWidth: root._isRing ? root._ringSize : 220
+    implicitWidth: root._isRing ? root._ringSize : Theme.components.progressMinWidth
     implicitHeight: root._isRing ? root._ringSize : barCol.implicitHeight
     Accessible.role: Accessible.ProgressBar
     Accessible.name: root.label.length > 0 ? root.label : root._formattedValue
@@ -106,7 +104,7 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         visible: !root._isRing
-        spacing: 6
+        spacing: Theme.components.progressColumnGap
 
         RowLayout {
             visible: root._showBarHeader
@@ -205,8 +203,8 @@ Item {
             anchors.fill: parent
             color: root._fillColor
             strokeWidth: root._ringStroke
-            sweepAngle: root.indeterminate ? 105 : Math.max(0, Math.min(360, root._displayFraction * 360))
-            duration: 900
+            sweepAngle: root.indeterminate ? Theme.components.progressRingIndeterminateSweep : Math.max(0, Math.min(360, root._displayFraction * 360))
+            duration: Theme.components.progressRingIndeterminateDuration
             running: root._isRing && root.indeterminate && root.visible
         }
 

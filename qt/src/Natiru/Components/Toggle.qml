@@ -32,9 +32,9 @@ Basic.AbstractButton {
     readonly property bool interactive: root.enabled && !root.loading
     readonly property bool focused: root.activeFocus
 
-    property int trackWidth: root.size === Toggle.LG ? 44 : (root.size === Toggle.SM ? 30 : 36)
-    property int trackHeight: root.size === Toggle.LG ? 24 : (root.size === Toggle.SM ? 17 : 20)
-    property int iconSize: root.size === Toggle.LG ? 12 : (root.size === Toggle.SM ? 9 : 10)
+    property int trackWidth: Theme.components.toggleWidth(root.size)
+    property int trackHeight: Theme.components.toggleHeight(root.size)
+    property int iconSize: Theme.components.toggleIconSize(root.size)
     property int fontSize: root.size === Toggle.LG ? Theme.fontSizeBase
         : (root.size === Toggle.SM ? Theme.fontSizeSmall : Theme.fontSizeMedium)
 
@@ -44,14 +44,11 @@ Basic.AbstractButton {
                 return Theme.accentPressedColor;
             return d.effectiveHovered ? Theme.accentHoverColor : Theme.accentColor;
         }
-        if (Theme.isDark) {
-            if (d.effectivePressed)
-                return Theme.withAlpha(Theme.overlayTint, 0.16);
-            return d.effectiveHovered ? Theme.withAlpha(Theme.overlayTint, 0.13) : Theme.fillPressed;
-        }
         if (d.effectivePressed)
-            return Theme.withAlpha(Theme.overlayTint, 0.22);
-        return d.effectiveHovered ? Theme.withAlpha(Theme.overlayTint, 0.18) : Theme.withAlpha(Theme.overlayTint, 0.14);
+            return Theme.withAlpha(Theme.overlayTint, Theme.components.togglePressedAlpha);
+        if (d.effectiveHovered)
+            return Theme.withAlpha(Theme.overlayTint, Theme.components.toggleHoverAlpha);
+        return Theme.isDark ? Theme.fillPressed : Theme.withAlpha(Theme.overlayTint, 0.14);
     }
 
     property color trackBorder: {
@@ -82,7 +79,7 @@ Basic.AbstractButton {
     rightInset: 0
     topInset: 0
     bottomInset: 0
-    opacity: !root.enabled ? Theme.disabledOpacity : (root.loading ? 0.88 : 1.0)
+    opacity: !root.enabled ? Theme.disabledOpacity : (root.loading ? Theme.components.toggleLoadingOpacity : 1.0)
 
     onClicked: {
         if (root.controlled)
@@ -112,7 +109,7 @@ Basic.AbstractButton {
         readonly property bool hasLabel: root.text.length > 0
         readonly property bool leadingLabel: d.hasLabel && root.labelPosition === Toggle.Leading
 
-        readonly property int inset: 2
+        readonly property int inset: Theme.components.toggleInset
         readonly property int knobBase: root.trackHeight - d.inset * 2
         readonly property real knobTargetX: root.checked ? root.trackWidth - d.knobBase - d.inset : d.inset
         readonly property real knobStretchScale: root.size === Toggle.LG ? 1.18 : 1.15
@@ -217,10 +214,10 @@ Basic.AbstractButton {
 
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: -3
+                anchors.margins: -Theme.components.focusMargin
                 antialiasing: true
                 color: "transparent"
-                border.width: 2
+                border.width: Theme.components.focusWidth
                 border.color: Theme.accentBorderColor
                 radius: height * 0.5
                 opacity: d.keyboardFocus ? 1.0 : 0.0

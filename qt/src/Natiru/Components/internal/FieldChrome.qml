@@ -37,13 +37,13 @@ QtObject {
     readonly property bool _isOutline: root.variant === root._outline
     readonly property bool _isGhost: root.variant === root._ghost
 
-    readonly property int targetHeight: root.size === root._lg ? 40 : (root.size === root._sm ? 28 : 34)
+    readonly property int targetHeight: Theme.components.fieldHeight(root.size)
     readonly property int fontSize: root.size === root._lg ? Theme.fontSizeBase
         : (root.size === root._sm ? Theme.fontSizeSmall : Theme.fontSizeMedium)
-    readonly property int iconSize: root.size === root._lg ? 15 : (root.size === root._sm ? 13 : 14)
-    readonly property int hPad: root.size === root._lg ? 13 : (root.size === root._sm ? 9 : 11)
-    readonly property int contentGap: root.size === root._lg ? 8 : (root.size === root._sm ? 6 : 7)
-    readonly property int clearSize: root.size === root._sm ? 16 : 18
+    readonly property int iconSize: Theme.components.fieldIconSize(root.size)
+    readonly property int hPad: Theme.components.fieldPadding(root.size)
+    readonly property int contentGap: Theme.components.fieldGap(root.size)
+    readonly property int clearSize: Theme.components.fieldClearSize(root.size)
     readonly property real baseRadius: root.pill
         ? root.height * 0.5
         : (root.explicitRadius >= 0 ? root.explicitRadius
@@ -79,14 +79,9 @@ QtObject {
                 ? Theme.mix(Theme.canvasColor, Theme.textColor, 0.025)
                 : Theme.canvasColor;
         }
-        if (Theme.isDark) {
-            if (root.focused)
-                return Theme.mix(Theme.surfaceColor, Theme.textColor, 0.052);
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, root.hovered ? 0.068 : 0.040);
-        }
-        if (root.focused)
-            return Theme.surfaceColor;
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, root.hovered ? 0.058 : 0.038);
+        const weight = root.focused ? Theme.components.fieldFocusMix
+            : (root.hovered ? Theme.components.fieldHoverMix : Theme.components.fieldFillMix);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, weight);
     }
 
     readonly property color borderColor: {
@@ -96,22 +91,22 @@ QtObject {
             return "transparent";
         if (root.invalid) {
             const weight = root.focused
-                ? (Theme.isDark ? 0.78 : 0.86)
-                : (root.hovered ? (Theme.isDark ? 0.64 : 0.72) : (Theme.isDark ? 0.50 : 0.60));
+                ? Theme.components.fieldInvalidFocusMix
+                : (root.hovered ? Theme.components.fieldInvalidHoverMix : Theme.components.fieldInvalidMix);
             return Theme.mix(Theme.surfaceColor, Theme.dangerColor, weight);
         }
         if (root.focused) {
             if (root.readOnly)
                 return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.24 : 0.26);
-            return Theme.mix(Theme.surfaceColor, Theme.accentColor, Theme.isDark ? 0.80 : 0.86);
+            return Theme.mix(Theme.surfaceColor, Theme.accentColor, Theme.components.fieldFocusBorderMix);
         }
         if (root.readOnly)
             return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.06 : 0.08);
         if (root._isOutline || root.inGroup) {
-            const w = root.hovered ? (Theme.isDark ? 0.20 : 0.24) : (Theme.isDark ? 0.13 : 0.15);
+            const w = root.hovered ? Theme.components.fieldOutlineHoverMix : Theme.components.fieldOutlineMix;
             return Theme.mix(Theme.surfaceColor, Theme.textColor, w);
         }
-        const restWeight = root.hovered ? (Theme.isDark ? 0.16 : 0.18) : (Theme.isDark ? 0.085 : 0.095);
+        const restWeight = root.hovered ? Theme.components.fieldBorderHoverMix : Theme.components.fieldBorderMix;
         return Theme.mix(Theme.surfaceColor, Theme.textColor, restWeight);
     }
 

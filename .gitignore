@@ -1,4 +1,5 @@
 build/
+gpui/target/
 .qmlls.ini
 .vscode/
 .idea/

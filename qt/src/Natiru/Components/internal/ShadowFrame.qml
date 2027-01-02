@@ -16,12 +16,11 @@ Item {
     property real strength: 1.0
     property bool shadowVisible: true
 
-    readonly property real _sigma: root.elevation >= 2 ? 16.0 : 11.0
+    readonly property real _sigma: root.elevation >= 2 ? Theme.components.shadowHighSigma : Theme.components.shadowSigma
     readonly property real _pad: Math.ceil(root._sigma * 3.2)
-    readonly property real _offsetY: root.elevation >= 2 ? 12 : 8
-    readonly property real _opacity: root.strength * (Theme.isDark
-        ? (root.elevation >= 2 ? 0.72 : 0.60)
-        : (root.elevation >= 2 ? 0.52 : 0.44))
+    readonly property real _offsetY: root.elevation >= 2 ? Theme.components.shadowHighOffsetY : Theme.components.shadowOffsetY
+    readonly property real _opacity: root.strength * (root.elevation >= 2
+        ? Theme.components.shadowHighOpacity : Theme.components.shadowOpacity)
 
     readonly property real _dpr: Math.max(1.0, Screen.devicePixelRatio)
 

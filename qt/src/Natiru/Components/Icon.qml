@@ -10,7 +10,7 @@ Item {
     property string glyph: ""
     property string fontFamily: Theme.iconFontFamily
     property url source
-    property int size: 14
+    property int size: Theme.components.iconSize
     property color color: Theme.textColor
 
     readonly property string _effectiveGlyph: root.glyph.length > 0

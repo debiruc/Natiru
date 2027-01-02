@@ -33,6 +33,13 @@ QColor WithAlphaRgb(const QColor& color, qreal alpha)
     return out;
 }
 
+QColor MapAccent(const QColor& color, const std::array<std::uint8_t, 256>& channels)
+{
+    // Both black and white mix targets are opaque
+    const int alpha = channels[255] == 255 ? channels[color.alpha()] : 255 - channels[255 - color.alpha()];
+    return QColor(channels[color.red()], channels[color.green()], channels[color.blue()], alpha);
+}
+
 QColor MixRgb(const QColor& from, const QColor& to, qreal t)
 {
     const qreal k = std::clamp(t, 0.0, 1.0);
@@ -150,16 +157,22 @@ Theme::ColorArray Theme::BuildTargetColors() const
     out[PlaceholderText] = FromArgb(p.placeholderText);
     out[FaintText] = FromArgb(p.faintText);
     out[BrightText] = FromArgb(p.brightText);
-    out[AccentSlot] = hasCustom ? m_customAccent : FromArgb(p.accent);
-    out[AccentHover] = hasCustom
-        ? MixRgb(m_customAccent, m_effectiveDark ? QColor(255, 255, 255) : QColor(0, 0, 0), 0.08)
-        : FromArgb(p.accentHover);
-    out[AccentPressed] = hasCustom ? MixRgb(m_customAccent, QColor(0, 0, 0), 0.16) : FromArgb(p.accentPressed);
-    out[AccentText] = hasCustom
-        ? (m_effectiveDark ? MixRgb(m_customAccent, QColor(255, 255, 255), 0.28) : MixRgb(m_customAccent, QColor(0, 0, 0), 0.16))
-        : FromArgb(p.accentText);
-    out[AccentSoft] = hasCustom ? WithAlphaRgb(m_customAccent, m_effectiveDark ? 0.14 : 0.12) : FromArgb(p.accentSoft);
-    out[AccentBorder] = hasCustom ? WithAlphaRgb(m_customAccent, m_effectiveDark ? 0.42 : 0.36) : FromArgb(p.accentBorder);
+    out[AccentSlot] = FromArgb(p.accent);
+    out[AccentHover] = FromArgb(p.accentHover);
+    out[AccentPressed] = FromArgb(p.accentPressed);
+    out[AccentText] = FromArgb(p.accentText);
+    out[AccentSoft] = FromArgb(p.accentSoft);
+    out[AccentBorder] = FromArgb(p.accentBorder);
+    if (hasCustom)
+    {
+        out[AccentSlot] = m_customAccent;
+        out[AccentHover] = MapAccent(m_customAccent, m_effectiveDark ? tokens::kHoverDark : tokens::kHoverLight);
+        out[AccentPressed] = MapAccent(m_customAccent, tokens::kPressed);
+        out[AccentText] = m_effectiveDark ? MapAccent(m_customAccent, tokens::kLift) : out[AccentPressed];
+        out[AccentSoft] = out[AccentBorder] = m_customAccent;
+        out[AccentSoft].setAlpha(m_effectiveDark ? tokens::kSoftAlphaDark : tokens::kSoftAlphaLight);
+        out[AccentBorder].setAlpha(m_effectiveDark ? tokens::kBorderAlphaDark : tokens::kBorderAlphaLight);
+    }
     out[Aura] = m_customAura.isValid() ? m_customAura : FromArgb(p.aura);
     out[Warn] = FromArgb(p.warn);
     out[Success] = FromArgb(p.success);
@@ -272,7 +285,7 @@ void Theme::setCustomAccent(const QColor& primary, const QColor& aura)
 {
     if (!primary.isValid()) return;
     m_customAccent = primary;
-    m_customAura = aura.isValid() ? aura : MixRgb(primary, QColor(255, 255, 255), 0.28);
+    m_customAura = aura.isValid() ? aura : MapAccent(primary, tokens::kLift);
     Q_EMIT accentChanged();
     BeginPaletteTransition(true);
 }
@@ -492,39 +505,45 @@ void Theme::SetTransitionDuration(int value)
 void Theme::ResetTransitionDuration()
 { SetTransitionDuration(-1); }
 
-void Theme::ClearOverrides()
-{
-    m_fontFamily.clear();
-    m_monoFontFamily.clear();
-    m_fontSizeMicro = m_fontSizeSmall = m_fontSizeMedium = m_fontSizeBase = m_fontSizeTitle = m_fontSizeHero = -1;
-    m_radiusSmall = m_radiusMedium = m_radiusCard = m_radiusGlass = -1;
-    m_spacingXS = m_spacingSmall = m_spacingMedium = m_spacingLarge = m_spacingXL = -1;
-    m_durationFast = m_durationNormal = m_durationSlow = -1;
-    m_durationPress = m_durationPopupIn = m_durationPopupOut = -1;
-    m_transitionDuration = -1;
-}
-
 QStringList Theme::availablePresets() const
-{ return {QStringLiteral("default"), QStringLiteral("sharp"), QStringLiteral("rounded"), QStringLiteral("compact")}; }
+{
+    QStringList ids;
+    for (const auto& entry : tokens::kPresets) ids.append(FromView(entry.id));
+    return ids;
+}
 
 void Theme::applyPreset(const QString& preset)
 {
     const QString id = preset.toLower();
-    if (!availablePresets().contains(id)) return;
+    const auto it = std::find_if(tokens::kPresets.begin(), tokens::kPresets.end(), [&id](const tokens::Preset& entry) {
+        return id == FromView(entry.id);
+    });
+    if (it == tokens::kPresets.end()) return;
 
-    ClearOverrides();
-    if (id == QLatin1String("sharp")) {
-        m_radiusSmall = 2; m_radiusMedium = 3; m_radiusCard = 4; m_radiusGlass = 5;
-    } else if (id == QLatin1String("rounded")) {
-        m_radiusSmall = 10; m_radiusMedium = 12; m_radiusCard = 18; m_radiusGlass = 20;
-    } else if (id == QLatin1String("compact")) {
-        m_radiusSmall = 5; m_radiusMedium = 6; m_radiusCard = 8; m_radiusGlass = 10;
-        m_spacingXS = 3; m_spacingSmall = 4; m_spacingMedium = 7; m_spacingLarge = 11; m_spacingXL = 16;
-        m_fontSizeMicro = 10; m_fontSizeSmall = 11; m_fontSizeMedium = 12; m_fontSizeBase = 13;
-        m_fontSizeTitle = 15; m_fontSizeHero = 22;
-        m_durationFast = 110; m_durationNormal = 160; m_durationSlow = 210;
-        m_durationPress = 90; m_durationPopupIn = 120; m_durationPopupOut = 90;
-    }
+    m_fontFamily.clear();
+    m_monoFontFamily.clear();
+    m_fontSizeMicro = it->fontSizeMicro;
+    m_fontSizeSmall = it->fontSizeSmall;
+    m_fontSizeMedium = it->fontSizeMedium;
+    m_fontSizeBase = it->fontSizeBase;
+    m_fontSizeTitle = it->fontSizeTitle;
+    m_fontSizeHero = it->fontSizeHero;
+    m_radiusSmall = it->radiusSmall;
+    m_radiusMedium = it->radiusMedium;
+    m_radiusCard = it->radiusCard;
+    m_radiusGlass = it->radiusGlass;
+    m_spacingXS = it->spacingXS;
+    m_spacingSmall = it->spacingSmall;
+    m_spacingMedium = it->spacingMedium;
+    m_spacingLarge = it->spacingLarge;
+    m_spacingXL = it->spacingXL;
+    m_durationFast = it->durationFast;
+    m_durationNormal = it->durationNormal;
+    m_durationSlow = it->durationSlow;
+    m_durationPress = it->durationPress;
+    m_durationPopupIn = it->durationPopupIn;
+    m_durationPopupOut = it->durationPopupOut;
+    m_transitionDuration = -1;
 
     if (m_preset != id) {
         m_preset = id;

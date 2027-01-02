@@ -79,7 +79,7 @@ Item {
     Row {
         id: labelRow
 
-        spacing: 3
+        spacing: Theme.components.labelGap
 
         Text {
             anchors.verticalCenter: parent.verticalCenter

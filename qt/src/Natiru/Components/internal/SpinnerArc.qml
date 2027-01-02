@@ -7,12 +7,12 @@ import Natiru.Core
 Item {
     id: root
 
-    property int size: 14
+    property int size: Theme.components.iconSize
     property color color: Theme.textColor
-    property real strokeWidth: Math.max(1.5, size * 0.13)
-    property real sweepAngle: 260
+    property real strokeWidth: Math.max(Theme.components.spinnerInlineMinStroke, size * Theme.components.spinnerInlineStroke)
+    property real sweepAngle: Theme.components.spinnerInlineSweep
     // Indeterminate spin speed; 0 disables rotation for determinate rings driven by sweepAngle
-    property int duration: 750
+    property int duration: Theme.components.spinnerInlineDuration
     property bool running: true
 
     implicitWidth: root.size

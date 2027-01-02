@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ComponentTokens.h"
+
 #include <QColor>
 #include <QEasingCurve>
 #include <QElapsedTimer>
@@ -96,6 +98,7 @@ public:
     Q_PROPERTY(int spacingLarge READ SpacingLarge WRITE SetSpacingLarge RESET ResetSpacingLarge NOTIFY spacingChanged)
     Q_PROPERTY(int spacingXL READ SpacingXL WRITE SetSpacingXL RESET ResetSpacingXL NOTIFY spacingChanged)
 
+    Q_PROPERTY(natiru::ComponentTokens components READ Components NOTIFY paletteChanged)
     Q_PROPERTY(qreal hairlineWidth READ HairlineWidth CONSTANT)
     Q_PROPERTY(qreal disabledOpacity READ DisabledOpacity CONSTANT)
     Q_PROPERTY(int rowHeight READ RowHeight CONSTANT)
@@ -226,6 +229,7 @@ public:
     void SetSpacingXL(int value);
     void ResetSpacingXL();
 
+    ComponentTokens Components() const { return ComponentTokens(m_effectiveDark); }
     qreal HairlineWidth() const;
     qreal DisabledOpacity() const;
     int RowHeight() const;
@@ -368,8 +372,6 @@ private:
     int m_durationPopupIn = -1;
     int m_durationPopupOut = -1;
     int m_transitionDuration = -1;
-
-    void ClearOverrides();
 };
 
 } // namespace natiru

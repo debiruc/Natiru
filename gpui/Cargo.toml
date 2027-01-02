@@ -1,0 +1,27 @@
+[package]
+name = "natiru-gpui"
+version = "0.1.0"
+edition = "2024"
+description = "Native GPUI controls and themes for Natiru"
+license = "MIT"
+repository = "https://github.com/debiruc/Natiru"
+keywords = ["gpui", "ui", "components", "theme"]
+
+[features]
+default = ["fonts", "icons"]
+fonts = []
+icons = []
+
+[dependencies]
+gpui = { version = "0.3", default-features = false }
+unicode-segmentation = "1.12"
+
+[dev-dependencies]
+gpui_platform = { version = "0.3", features = ["wayland", "x11", "font-kit", "test-support"] }
+
+[[example]]
+name = "gallery"
+required-features = ["icons"]
+
+[profile.dev]
+debug = 0

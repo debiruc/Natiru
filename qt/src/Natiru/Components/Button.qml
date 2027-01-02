@@ -35,7 +35,7 @@ Basic.Button {
     property bool loading: false
     property string loadingText: ""
     property bool pressScaleEnabled: true
-    property real pressScaleAmount: 0.97
+    property real pressScaleAmount: Theme.components.buttonPressScale
 
     // Group-splicing contract shared with ButtonGroupText and future form controls
     readonly property string natiruGroupSlot: "button"
@@ -43,16 +43,13 @@ Basic.Button {
     readonly property bool interactive: root.enabled && !root.loading
     readonly property bool focused: root.activeFocus
 
-    property int targetHeight: root.size === Button.LG ? 40
-        : (root.size === Button.MD ? 34 : (root.size === Button.XS ? 24 : 28))
-    property int iconSize: root.size === Button.LG ? 16
-        : (root.size === Button.MD ? 15 : (root.size === Button.XS ? 12 : 14))
+    property int targetHeight: Theme.components.buttonHeight(root.size)
+    property int iconSize: Theme.components.buttonIconSize(root.size)
     property int fontSize: root.size === Button.LG ? Theme.fontSizeBase
         : (root.size === Button.MD ? Theme.fontSizeMedium
            : (root.size === Button.XS ? Theme.fontSizeMicro : Theme.fontSizeSmall))
-    property int baseHPad: root.size === Button.LG ? 18
-        : (root.size === Button.MD ? 14 : (root.size === Button.XS ? 8 : 10))
-    property int contentGap: root.size === Button.LG ? 8 : (root.size === Button.XS ? 4 : 6)
+    property int baseHPad: Theme.components.buttonPadding(root.size)
+    property int contentGap: Theme.components.buttonGap(root.size)
 
     property real baseRadius: root.pill
         ? root.height * 0.5
@@ -78,9 +75,9 @@ Basic.Button {
             return Theme.withAlpha(Theme.textColor, 0);
         if (d.isPrimary || d.isDanger) {
             if (root.pressed)
-                return Theme.withAlpha("#000000", 0.14);
+                return Theme.withAlpha("#000000", Theme.components.buttonPressedAlpha);
             if (root.hovered)
-                return Theme.withAlpha("#FFFFFF", 0.10);
+                return Theme.withAlpha("#FFFFFF", Theme.components.buttonHoverAlpha);
             return Theme.withAlpha("#FFFFFF", 0);
         }
         if (root.pressed)
@@ -96,8 +93,8 @@ Basic.Button {
         if (d.isPrimary || d.isDanger)
             return Theme.isDark ? Theme.topHighlight : Theme.withAlpha(Theme.hairline, 0);
         if (d.isOutline)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.13 : 0.15);
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.08 : 0.10);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.buttonOutlineMix);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.buttonBorderMix);
     }
 
     property color labelColor: {
@@ -135,17 +132,17 @@ Basic.Button {
         : (d.isLink
            ? root.implicitContentWidth + leftPadding + rightPadding
            : Math.max(root.targetHeight, root.implicitContentWidth + leftPadding + rightPadding))
-    leftPadding: d.isLink ? 2
-        : (d.isSingleIcon ? 0 : (d.showLeadingSlot ? Math.max(4, root.baseHPad - 2) : root.baseHPad))
-    rightPadding: d.isLink ? 2
-        : (d.isSingleIcon ? 0 : (d.showTrailingSlot ? Math.max(4, root.baseHPad - 2) : root.baseHPad))
+    leftPadding: d.isLink ? Theme.components.buttonLinkPadding
+        : (d.isSingleIcon ? 0 : (d.showLeadingSlot ? Math.max(Theme.components.buttonMinPadding, root.baseHPad - Theme.components.buttonIconInset) : root.baseHPad))
+    rightPadding: d.isLink ? Theme.components.buttonLinkPadding
+        : (d.isSingleIcon ? 0 : (d.showTrailingSlot ? Math.max(Theme.components.buttonMinPadding, root.baseHPad - Theme.components.buttonIconInset) : root.baseHPad))
     topPadding: 0
     bottomPadding: 0
     leftInset: 0
     rightInset: 0
     topInset: 0
     bottomInset: 0
-    opacity: !root.enabled ? Theme.disabledOpacity : (root.loading ? 0.86 : 1.0)
+    opacity: !root.enabled ? Theme.disabledOpacity : (root.loading ? Theme.components.buttonLoadingOpacity : 1.0)
     scale: root.pressScaleEnabled && !d.inGroup && !d.isLink && root.interactive && root.pressed ? root.pressScaleAmount : 1.0
     z: d.inGroup ? (root.activeFocus ? 3 : ((root.hovered || root.pressed) ? 2 : (d.activeChecked ? 1 : 0))) : 0
 
@@ -243,11 +240,11 @@ Basic.Button {
             id: focusRing
 
             anchors.fill: parent
-            anchors.margins: -3
+            anchors.margins: -Theme.components.focusMargin
             antialiasing: true
             color: "transparent"
-            border.width: 2
-            border.color: d.isDanger ? Theme.withAlpha(Theme.dangerColor, 0.55) : Theme.accentBorderColor
+            border.width: Theme.components.focusWidth
+            border.color: d.isDanger ? Theme.withAlpha(Theme.dangerColor, Theme.components.focusDangerAlpha) : Theme.accentBorderColor
             radius: d.ringRadius
             opacity: d.keyboardFocus ? 1.0 : 0.0
             visible: d.keyboardFocus || opacity > 0.001

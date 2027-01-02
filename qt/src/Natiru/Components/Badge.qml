@@ -43,10 +43,10 @@ Item {
     readonly property bool _hasIcon: root.iconCode > 0 || root.iconSource.toString().length > 0
     readonly property bool _hasText: root.text.length > 0
 
-    property int targetHeight: root.size === Badge.SM ? 20 : 24
+    property int targetHeight: Theme.components.badgeHeight(root.size)
     property int fontSize: root.size === Badge.SM ? Theme.fontSizeMicro : Theme.fontSizeSmall
-    property int iconSize: root.size === Badge.SM ? 11 : 12
-    property int hPad: root.size === Badge.SM ? 7 : 9
+    property int iconSize: Theme.components.badgeIconSize(root.size)
+    property int hPad: Theme.components.badgePadding(root.size)
     property real radius: root.pill ? root.targetHeight * 0.5 : Theme.radiusSmall
 
     readonly property color _toneAnchor: {
@@ -68,15 +68,15 @@ Item {
             return "transparent";
         if (root._isSolid)
             return root._isNeutral ? Theme.textColor : root._toneAnchor;
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.075 : 0.065);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.badgeFillMix);
     }
 
     property color borderColor: {
         if (root._isSolid)
             return Theme.isDark && !root._isNeutral ? Theme.topHighlight : "transparent";
         if (root._isOutline)
-            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.18 : 0.20);
-        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.isDark ? 0.10 : 0.10);
+            return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.badgeOutlineMix);
+        return Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.badgeBorderMix);
     }
 
     property color textColor: {
@@ -87,8 +87,8 @@ Item {
         if (root.tone === Badge.Accent)
             return Theme.accentTextColor;
         return Theme.isDark
-            ? Theme.mix(root._toneAnchor, Theme.brightTextColor, 0.34)
-            : Theme.mix(root._toneAnchor, Theme.overlayTint, 0.24);
+            ? Theme.mix(root._toneAnchor, Theme.brightTextColor, Theme.components.badgeTextMix)
+            : Theme.mix(root._toneAnchor, Theme.overlayTint, Theme.components.badgeTextMix);
     }
 
     property color dotColor: {
@@ -115,14 +115,14 @@ Item {
         id: contentRow
 
         anchors.centerIn: parent
-        spacing: root.size === Badge.SM ? 4 : 5
+        spacing: Theme.components.badgeGap(root.size)
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.dot
-            width: 6
-            height: 6
-            radius: 3
+            width: Theme.components.badgeDotSize
+            height: width
+            radius: width * 0.5
             antialiasing: true
             color: root.dotColor
         }

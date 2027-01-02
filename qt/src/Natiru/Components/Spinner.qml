@@ -38,10 +38,10 @@ Item {
 
     readonly property real _diameter: root.customSize > 0
         ? root.customSize
-        : (root.size === Spinner.LG ? 32 : (root.size === Spinner.SM ? 16 : (root.size === Spinner.XS ? 12 : 22)))
+        : Theme.components.spinnerDiameter(root.size)
     readonly property real _stroke: root.strokeWidth > 0
         ? root.strokeWidth
-        : Math.max(1.6, root._diameter * 0.115)
+        : Math.max(Theme.components.spinnerMinStroke, root._diameter * Theme.components.spinnerStroke)
     readonly property color _resolvedColor: {
         if (root.color.a > 0)
             return root.color;
@@ -52,7 +52,7 @@ Item {
         return Theme.accentColor;
     }
     readonly property bool _vertical: root.labelPosition === Spinner.Bottom && root.text.length > 0
-    readonly property int _gap: root.size === Spinner.LG ? 10 : (root.size === Spinner.XS ? 6 : 8)
+    readonly property int _gap: Theme.components.spinnerGap(root.size)
     readonly property int _fontSize: root.size === Spinner.LG ? Theme.fontSizeBase
         : (root.size === Spinner.XS ? Theme.fontSizeMicro : Theme.fontSizeSmall)
 
@@ -79,7 +79,7 @@ Item {
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
-                strokeColor: Theme.withAlpha(root._resolvedColor, Theme.isDark ? 0.18 : 0.15)
+                strokeColor: Theme.withAlpha(root._resolvedColor, Theme.components.spinnerTrackAlpha)
                 strokeWidth: root._stroke
                 fillColor: "transparent"
 
@@ -98,8 +98,8 @@ Item {
             size: root._diameter
             color: root._resolvedColor
             strokeWidth: root._stroke
-            sweepAngle: 110
-            duration: 780
+            sweepAngle: Theme.components.spinnerSweep
+            duration: Theme.components.spinnerDuration
             running: root.running && root.visible
         }
     }

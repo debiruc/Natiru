@@ -19,9 +19,7 @@ Item {
     property int size: Kbd.MD
     property bool mono: true
     // Direct defaults (no sentinel) so callers can opt out of the keycap fill with fillColor: "transparent"
-    property color fillColor: Theme.isDark
-        ? Theme.mix(Theme.surfaceColor, Theme.textColor, 0.09)
-        : Theme.mix(Theme.surfaceColor, Theme.textColor, 0.06)
+    property color fillColor: Theme.mix(Theme.surfaceColor, Theme.textColor, Theme.components.kbdFillMix)
     property color textColor: Theme.mutedTextColor
 
     readonly property var _caps: {
@@ -42,12 +40,12 @@ Item {
         return out;
     }
 
-    readonly property int _capHeight: root.size === Kbd.SM ? 16 : 19
-    readonly property int _capMinWidth: root.size === Kbd.SM ? 18 : 20
+    readonly property int _capHeight: Theme.components.kbdHeight(root.size)
+    readonly property int _capMinWidth: Theme.components.kbdMinWidth(root.size)
     readonly property int _fontSize: root.size === Kbd.SM ? Theme.fontSizeMicro - 1 : Theme.fontSizeMicro
-    readonly property real _hPad: root.size === Kbd.SM ? 4 : 5
-    readonly property int _gap: root.size === Kbd.SM ? 2 : 3
-    readonly property real _radius: root.size === Kbd.SM ? 3 : 4
+    readonly property real _hPad: Theme.components.kbdPadding(root.size)
+    readonly property int _gap: Theme.components.kbdGap(root.size)
+    readonly property real _radius: Theme.components.kbdRadius(root.size)
 
     readonly property color _fillColor: root.fillColor
     readonly property color _textColor: root.textColor
